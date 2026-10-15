@@ -27,6 +27,18 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
+#include "gpio_mcu_abstraction.h"
+#include "timer_abstraction.h"
+#include "i2c_ctrl_abstraction.h"
+#include "adc_mcu_abstraction.h"
+
+#include "ssd1306.h"
+
+#include "walking.h"
+
+#include "dogface.h"
+#include "batteryindicator.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
