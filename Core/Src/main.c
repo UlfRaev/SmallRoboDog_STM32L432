@@ -49,7 +49,9 @@ typedef enum{
 	Dog_Excted,
 	Dog_Pet,
 	Dog_PetFinish,
-	Dog_PetDisapointed
+	Dog_PetDisapointed,
+
+	Dog_EmptyBattery
 }Dog_State_e;
 
 /* USER CODE END PTD */
@@ -81,6 +83,8 @@ volatile Dog_State_e m_eDogState = Dog_Default;
 static bool m_bDogBlink = false;
 volatile bool m_bFaceDrawn = false;
 
+static bool m_bEmptyBattery = false;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -105,17 +109,18 @@ void tfGPIO_CB(Pin_Index_t tPinIdx){
 		__NOP();
 		}
 	}
+	if(Dog_EmptyBattery != m_eDogState){
+		if(GPIO_LOW == eGPIO_PinRead(m_tBttRight) ){
+			m_eDogState = Dog_Excted;
+		}
 
-	if(GPIO_LOW == eGPIO_PinRead(m_tBttRight) ){
-		m_eDogState = Dog_Excted;
-	}
+		if(GPIO_LOW == eGPIO_PinRead(m_tBttMiddle) ){
+			m_eDogState = Dog_Default;
+		}
 
-	if(GPIO_LOW == eGPIO_PinRead(m_tBttMiddle) ){
-		m_eDogState = Dog_Default;
-	}
-
-	if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
-		m_eDogState = Dog_Pet;
+		if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
+			m_eDogState = Dog_Pet;
+		}
 	}
 
 	if(m_eDogStateOld != m_eDogState){
@@ -168,6 +173,11 @@ static void m_vDogFaceHandler(void){
 		case Dog_PetDisapointed:
 			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPetStop);
 			break;
+
+		case Dog_EmptyBattery:
+			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_BatteryLow);
+			break;
+
 		} // end switch
 	} // end if (!m_bFaceDrawn)
 
@@ -237,12 +247,7 @@ int main(void)
 
   	eADC_RequestValue(tADC_Pin);
   	eADC_GetValue(tADC_Pin, &tADC_Value);
-
-  	float fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
-
-  	if(2.5 <= fBattVoltage && fBattVoltage <= 3.0 ){
-  		__NOP();
-  	}
+  	float fBattVoltage;
 
   	// Setup Timer, PWM and Legs
   	Timer_Index_t tTIMER_1 = tTimer_Init(&htim1, Bus_Blocking);
@@ -334,9 +339,15 @@ int main(void)
 
 			fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
 
-			if(2.5 <= fBattVoltage && fBattVoltage <= 3.0 ){
+			if(1.9 <= fBattVoltage && fBattVoltage <= 3.3 ){
 				__NOP();
 			}
+			else{
+				m_bEmptyBattery = true;
+			}
+
+			// a Measured Value of 1.9 - 2.1 means fully operational
+
 
 		  m_vDogFaceHandler();
 
@@ -371,6 +382,10 @@ int main(void)
 
 			  break;
 
+		  case Dog_EmptyBattery:
+			  // Do Nothing
+			  __NOP();
+			  break;
 		  }
 
 		  u32TickMatch = HAL_GetTick() + u32Delay;
