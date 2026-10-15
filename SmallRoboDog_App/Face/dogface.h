@@ -1,5 +1,5 @@
 // file:    dogface.h
-// author:  Ulf Raevson (ulf.raevson@raev.org)
+// author:  Ulf Raevson (ulf.raevson@gmx.de)
 // year:    June 2026
 // license: MIT
 // brief:

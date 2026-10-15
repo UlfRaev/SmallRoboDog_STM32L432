@@ -1,5 +1,5 @@
 // file:    timer_abstraction.h
-// author:  Ulf Raevson (ulf.raevson@raev.org)
+// author:  Ulf Raevson (ulf.raevson@gmx.de)
 // year:    April 2026
 // license: MIT
 // brief:

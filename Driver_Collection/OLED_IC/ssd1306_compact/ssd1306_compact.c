@@ -1,5 +1,5 @@
 // file:    compact_ssd1306.c
-// author:  Ulf Raevson (ulf.raevson@raev.org)
+// author:  Ulf Raevson (ulf.raevson@gmx.de)
 // year:    May 2026
 // license: MIT
 // brief:
