@@ -44,6 +44,14 @@
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 
+typedef enum{
+	Dog_Default,
+	Dog_Excted,
+	Dog_Pet,
+	Dog_PetFinish,
+	Dog_PetDisapointed
+}Dog_State_e;
+
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -60,16 +68,113 @@
 
 /* USER CODE BEGIN PV */
 
+static Pin_Index_t m_tBttRight;
+static Pin_Index_t m_tBttMiddle;
+static Pin_Index_t m_tBttLeft;
+
+static Pin_Index_t m_tInterrupt;
+
+OLED_Index_t m_tSSD1306;
+static uint8_t m_au8ScreenBuffer[SSD1306_BUFFERSIZE_128x64];
+
+volatile Dog_State_e m_eDogState = Dog_Default;
+static bool m_bDogBlink = false;
+volatile bool m_bFaceDrawn = false;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 
+vGPIO_INT_CB_tf tfGPIO_CB;
+
+static void m_vDogFaceHandler(void);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+void tfGPIO_CB(Pin_Index_t tPinIdx){
+
+	Dog_State_e m_eDogStateOld = m_eDogState;
+
+	if(tPinIdx == m_tInterrupt){
+		if( GPIO_LOW == eGPIO_PinRead(tPinIdx) ) {
+		__NOP();
+		}
+	}
+
+	if(GPIO_LOW == eGPIO_PinRead(m_tBttRight) ){
+		m_eDogState = Dog_Excted;
+	}
+
+	if(GPIO_LOW == eGPIO_PinRead(m_tBttMiddle) ){
+		m_eDogState = Dog_Default;
+	}
+
+	if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
+		m_eDogState = Dog_Pet;
+	}
+
+	if(m_eDogStateOld != m_eDogState){
+		m_bFaceDrawn = false;
+	}
+}
+
+
+static void m_vDogFaceHandler(void){
+
+	/*
+	Dog_Default,
+	Dog_Excted,
+	Dog_Pet,
+	Dog_PetFinish,
+	Dog_PetDisapointed
+	 */
+	OLED_Result_e eOLEDret = OLED_Failed;
+
+	if(!m_bFaceDrawn){
+
+		switch(m_eDogState){
+
+		case Dog_Default:
+			if(m_bDogBlink){
+				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefaultBlink);
+			}
+			else{
+				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefault);
+			}
+			break;
+
+		case Dog_Excted:
+			if(m_bDogBlink){
+				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogExcitedBlink);
+			}
+			else{
+				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogExcited);
+			}
+			break;
+
+		case Dog_Pet:
+			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPet);
+			break;
+
+		case Dog_PetFinish:
+			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPetFinish);
+			break;
+
+		case Dog_PetDisapointed:
+			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPetStop);
+			break;
+		} // end switch
+	} // end if (!m_bFaceDrawn)
+
+	if(OLED_Success == eOLEDret){
+		m_bFaceDrawn = true;
+	}
+} // end m_vDogFaceHandler
 
 /* USER CODE END 0 */
 
@@ -109,12 +214,168 @@ int main(void)
   MX_TIM16_Init();
   /* USER CODE BEGIN 2 */
 
+  	// Set up I2C and Display
+  	I2C_Index_t tI2Cidx = tI2C_Ctrl_Init(&hi2c1, Bus_Interrupt);
+
+  	m_tSSD1306 = tOLED_SSD1306_I2C_Init(tI2Cidx, 0x3C, OLED_SSD1306_128x64, m_au8ScreenBuffer, 2);
+
+  	OLED_config_t tOLEDconfig = {	.eOLED_ColourInvert = OLED_InvertNone,
+  								.eOLED_MirrorHorizontal = OLED_Mirror_None,
+  								.eOLED_MirrorVertical = OLED_Mirror_None,
+  								.u8Contrast = 0x01,
+  								.ptFont = NULL };
+  	eOLED_SSD1306_Config(m_tSSD1306, tOLEDconfig);
+
+  	// Setup ADC
+  	// ADC In ADC 1 Chl 12
+  	ADC_Index_t tADC_Pin = tADC_Channel_Init(&hadc1, 12, Bus_Interrupt);
+
+  	ADC_Value_t tADC_Value;
+
+  	const float cfV_Ref = 3.3;
+  	const uint32_t cu32MaxVal = (1 << (12) )-1;
+
+  	eADC_RequestValue(tADC_Pin);
+  	eADC_GetValue(tADC_Pin, &tADC_Value);
+
+  	float fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
+
+  	if(2.5 <= fBattVoltage && fBattVoltage <= 3.0 ){
+  		__NOP();
+  	}
+
+  	// Setup Timer, PWM and Legs
+  	Timer_Index_t tTIMER_1 = tTimer_Init(&htim1, Bus_Blocking);
+  	Timer_Index_t tTIMER_16 = tTimer_Init(&htim16, Bus_Blocking);
+
+  	TimerConfig_t tTimerConfig_ServoPWM = {
+  			.tfTimer_INT_CB = NULL,
+  			.eTimerCountType = TIM_COUNTERMODE_UP,
+  			.u32Prescaler = WALKING_PSC_VAL,
+  			.u32AutoReloadRegister = WALKING_ARR_VAL
+  	};
+
+  	eTimer_Config(tTIMER_1, tTimerConfig_ServoPWM);
+  	eTimer_Config(tTIMER_16, tTimerConfig_ServoPWM);
+
+  	PWM_Index_t tFrontRight = tPWM_Init(tTIMER_1, 4, PWM_DefaultPin);
+  	PWM_Index_t tBackRight = tPWM_Init(tTIMER_1, 1, PWM_DefaultPin);
+  	PWM_Index_t tFrontLeft = tPWM_Init(tTIMER_1, 3, PWM_ComplimenteryPin);
+  	PWM_Index_t tTail = tPWM_Init(tTIMER_1, 2, PWM_ComplimenteryPin);
+  	PWM_Index_t tBackLeft = tPWM_Init(tTIMER_16, 1, PWM_ComplimenteryPin);
+
+  	while(-1 == tFrontRight || -1 == tBackRight || -1 == tFrontLeft || -1 == tBackLeft || -1 == tTail){
+  		;
+  	}
+
+  	while(Walking_Failed == eWlk_Legs_Init(tFrontLeft, tFrontRight, tBackLeft, tBackRight, tTail)){
+  		;
+  	}
+
+  	// Setup GPIOs
+	Port_Index_t tGPIO_A = tGPIO_Port_Init(GPIOA);
+	Port_Index_t tGPIO_B = tGPIO_Port_Init(GPIOB);
+
+	Pin_Index_t tLED_Pin = tGPIO_Pin_Init(tGPIO_B, 3);
+	GPIO_Config_t tLedPinConfig = { .bIsInput = 0, .bHasPullUp = 0, .eState = GPIO_LOW };
+	eGPIO_PinConfig(tLED_Pin, tLedPinConfig );
+
+	// Button Right PB7
+  	// Button Middle PA3
+  	// Button Left PA2
+	// Interrupt PA12
+
+	m_tBttRight = tGPIO_Pin_Init(tGPIO_A, 2);
+	GPIO_Config_t tBttRightPinConfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_NoINT};
+  	eGPIO_PinConfig(m_tBttRight, tBttRightPinConfig);
+
+  	m_tBttMiddle = tGPIO_Pin_Init(tGPIO_A, 3);
+  	GPIO_Config_t tBttMiddlePinConfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_NoINT };
+  	eGPIO_PinConfig(m_tBttMiddle, tBttMiddlePinConfig);
+
+  	m_tBttLeft = tGPIO_Pin_Init(tGPIO_B, 7);
+  	GPIO_Config_t tBttLeftPinConfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_NoINT };
+  	eGPIO_PinConfig(m_tBttLeft, tBttLeftPinConfig);
+
+  	m_tInterrupt = tGPIO_Pin_Init(tGPIO_A, 12);
+  	GPIO_Config_t tINTconfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_Falling};
+  	eGPIO_PinConfig(m_tInterrupt, tINTconfig);
+  	eGPIO_INT_Register(m_tInterrupt, tfGPIO_CB);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+
+  	uint32_t u32Tick = 0;
+	uint32_t u32Delay = 1;
+
+	HAL_TickFreqTypeDef tTickFreq = HAL_GetTickFreq();
+
+	if(HAL_TICK_FREQ_1KHZ == tTickFreq){
+	  u32Delay *= 1000;
+	}
+	else if(HAL_TICK_FREQ_10HZ == tTickFreq){
+	  u32Delay *= 10;
+	}
+	else if(HAL_TICK_FREQ_100HZ == tTickFreq){
+	  u32Delay *= 100;
+	}
+
+	uint32_t u32TickMatch = HAL_GetTick() + u32Delay;
+
   while (1)
   {
+
+	  u32Tick = HAL_GetTick();
+	  if(u32TickMatch == u32Tick){
+
+			eADC_RequestValue(tADC_Pin);
+			eADC_GetValue(tADC_Pin, &tADC_Value);
+
+			fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
+
+			if(2.5 <= fBattVoltage && fBattVoltage <= 3.0 ){
+				__NOP();
+			}
+
+		  m_vDogFaceHandler();
+
+		  /*
+			Dog_Default, 	used
+			Dog_Excted,  	used
+			Dog_Pet,		used
+			Dog_PetFinish,
+			Dog_PetDisapointed
+		  */
+
+		  switch(m_eDogState){
+
+		  case Dog_Default:
+			  eWlk_LayDown();
+			  break;
+
+		  case Dog_Excted:
+			  eWlk_Sit();
+			  break;
+
+		  case Dog_Pet:
+			  eWlk_Happy();
+			  // eWlk_Stand();
+			  break;
+
+		  case Dog_PetFinish:
+
+			  break;
+
+		  case Dog_PetDisapointed:
+
+			  break;
+
+		  }
+
+		  u32TickMatch = HAL_GetTick() + u32Delay;
+	  } // end if (u32TickMatch == u32Tick)
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
