@@ -1,0 +1,178 @@
+// file:    task_idetify_state.c
+// author:  Ulf Raevson (ulf.raevson@gmx.de)
+// year:    October 2026
+// license: MIT
+// brief:
+
+
+// Includes----------------------------------
+#include "main.h"
+#include "adc.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "abstraction_utils.h"
+#include "adc_mcu_abstraction.h"
+#include "gpio_mcu_abstraction.h"
+
+#include "task_identify_state.h"
+#include "task_common_types.h"
+
+// Defines-----------------------------------
+#define BATTERY_OPERATIONAL 1.9
+
+// Typedefs----------------------------------
+
+
+// Makros------------------------------------
+
+
+// Static Function Prototypes----------------
+vGPIO_INT_CB_tf tfGPIO_CB;
+
+// Static Global Variables-------------------
+
+static Pin_Index_t m_tBttRight;
+static Pin_Index_t m_tBttMiddle;
+static Pin_Index_t m_tBttLeft;
+
+static Pin_Index_t m_tInterrupt;
+
+static Dog_State_e m_eDogState = Dog_Default;
+
+
+const float cfV_Ref = 3.3;
+const uint32_t cu32MaxVal = (1 << (12) )-1;
+
+static ADC_Index_t m_tADC_Pin = -1;
+
+// Static Functions--------------------------
+
+void tfGPIO_CB(Pin_Index_t tPinIdx){
+
+#if 0
+	if(tPinIdx == m_tInterrupt){
+		if( GPIO_LOW == eGPIO_PinRead(tPinIdx) ) {
+		__NOP();
+		}
+	}
+#endif
+
+	if(GPIO_LOW == eGPIO_PinRead(m_tBttRight) ){
+		m_eDogState = Dog_Excted;
+	}
+
+	if(GPIO_LOW == eGPIO_PinRead(m_tBttMiddle) ){
+		m_eDogState = Dog_Default;
+	}
+
+	if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
+		m_eDogState = Dog_Pet;
+	}
+}
+
+
+// Functions---------------------------------
+
+bool bInit_Task_IdentifyState(void){
+	bool bRetVal = false;
+	bool bRetA = false, bRetB = false, bRetADC = false;
+	GPIO_Result_e eConfigRet = GPIO_Success;
+
+	ADC_Value_t tADC_Value;
+
+	Port_Index_t tGPIO_A = -1;
+	Port_Index_t tGPIO_B = -1;
+	// Setup ADC
+	// ADC In ADC 1 Chl 12
+	m_tADC_Pin = tADC_Channel_Init(&hadc1, 12, Bus_Interrupt);
+
+	eADC_RequestValue(m_tADC_Pin);
+	eADC_GetValue(m_tADC_Pin, &tADC_Value);
+	float fBattVoltage;
+
+	eADC_RequestValue(m_tADC_Pin);
+	eADC_GetValue(m_tADC_Pin, &tADC_Value);
+
+	fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
+
+	// a Measured Value of 1.9 - 2.1 means fully operational
+	if(BATTERY_OPERATIONAL <= fBattVoltage && fBattVoltage <= 3.3 ){
+		bRetADC = true;
+	}
+
+	// Setup GPIOs
+	if(bRetADC){
+		tGPIO_A = tGPIO_Port_Init(GPIOA);
+		tGPIO_B = tGPIO_Port_Init(GPIOB);
+	}
+
+	// Button Right PB7
+	// Button Middle PA3
+	// Button Left PA2
+	// Interrupt PA12
+
+	if(-1 != tGPIO_B){
+		Pin_Index_t tLED_Pin = tGPIO_Pin_Init(tGPIO_B, 3);
+		GPIO_Config_t tLedPinConfig = { .bIsInput = 0, .bHasPullUp = 0, .eState = GPIO_LOW };
+		eConfigRet &= eGPIO_PinConfig(tLED_Pin, tLedPinConfig );
+
+		m_tBttLeft = tGPIO_Pin_Init(tGPIO_B, 7);
+		GPIO_Config_t tBttLeftPinConfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_NoINT };
+		eConfigRet &= eGPIO_PinConfig(m_tBttLeft, tBttLeftPinConfig);
+
+		if(GPIO_Success == eConfigRet){
+			bRetB = true;
+		}
+	}
+
+	if(-1 != tGPIO_B){
+		m_tBttRight = tGPIO_Pin_Init(tGPIO_A, 2);
+		GPIO_Config_t tBttRightPinConfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_NoINT};
+		eConfigRet &= eGPIO_PinConfig(m_tBttRight, tBttRightPinConfig);
+
+		m_tBttMiddle = tGPIO_Pin_Init(tGPIO_A, 3);
+		GPIO_Config_t tBttMiddlePinConfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_NoINT };
+		eConfigRet &= eGPIO_PinConfig(m_tBttMiddle, tBttMiddlePinConfig);
+
+		m_tInterrupt = tGPIO_Pin_Init(tGPIO_A, 12);
+		GPIO_Config_t tINTconfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_Falling};
+		eConfigRet &= eGPIO_PinConfig(m_tInterrupt, tINTconfig);
+		eConfigRet &= eGPIO_INT_Register(m_tInterrupt, tfGPIO_CB);
+
+		if(GPIO_Success == eConfigRet){
+			bRetA = true;
+		}
+	}
+
+	if(bRetA && bRetB && bRetADC){
+		bRetVal = true;
+	}
+
+	return bRetVal;
+}
+
+void vTask_IdentifyState(void *pvParameters){
+
+	ADC_Value_t tADC_Value;
+	float fBattVoltage;
+
+	for(;;){
+
+		eADC_RequestValue(m_tADC_Pin);
+		eADC_GetValue(m_tADC_Pin, &tADC_Value);
+
+		fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
+
+		// a Measured Value of 1.9 - 2.1 means fully operational
+		if( !(BATTERY_OPERATIONAL <= fBattVoltage && fBattVoltage <= 3.3) ){
+			// Battery no more operational
+		}
+
+	}// end for
+}
+
+
+// EOF
+
