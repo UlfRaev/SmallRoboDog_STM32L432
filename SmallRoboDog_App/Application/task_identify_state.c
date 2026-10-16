@@ -41,6 +41,7 @@ static Pin_Index_t m_tInterrupt;
 
 static Dog_State_e m_eDogState = Dog_Default;
 
+static bool m_bEmptyBattery = false;
 
 const float cfV_Ref = 3.3;
 const uint32_t cu32MaxVal = (1 << (12) )-1;
@@ -59,16 +60,18 @@ void tfGPIO_CB(Pin_Index_t tPinIdx){
 	}
 #endif
 
-	if(GPIO_LOW == eGPIO_PinRead(m_tBttRight) ){
-		m_eDogState = Dog_Excted;
-	}
+	if(!m_bEmptyBattery){
+		if(GPIO_LOW == eGPIO_PinRead(m_tBttRight) ){
+			m_eDogState = Dog_Excted;
+		}
 
-	if(GPIO_LOW == eGPIO_PinRead(m_tBttMiddle) ){
-		m_eDogState = Dog_Default;
-	}
+		if(GPIO_LOW == eGPIO_PinRead(m_tBttMiddle) ){
+			m_eDogState = Dog_Default;
+		}
 
-	if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
-		m_eDogState = Dog_Pet;
+		if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
+			m_eDogState = Dog_Pet;
+		}
 	}
 }
 
@@ -168,6 +171,7 @@ void vTask_IdentifyState(void *pvParameters){
 		// a Measured Value of 1.9 - 2.1 means fully operational
 		if( !(BATTERY_OPERATIONAL <= fBattVoltage && fBattVoltage <= 3.3) ){
 			// Battery no more operational
+			m_bEmptyBattery = true;
 		}
 
 	}// end for
