@@ -11,6 +11,19 @@
 
 #include "stm32l4xx_hal.h"
 
+#if RTOS
+
+#if FREERTOS
+#include "FreeRTOS.h"
+#include "task.h"
+#else
+#error "NO RTOS defined"
+#endif
+
+#endif
+
+
+
 // Defines-----------------------------------
 
 
@@ -38,12 +51,13 @@ Utility_Result_e eDelay(uint32_t u32Milliseconds){
 		HAL_Delay(u32Milliseconds);
 		eRetVal = Utility_Success;
 #else
-
+#if FREERTOS
+		vTaskDelay(u32Milliseconds);
+		eRetVal = Utility_Success;
+#endif
 #endif
 	return eRetVal;
 }
 
 // EOF
-
-
 
