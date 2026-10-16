@@ -492,6 +492,12 @@ Timer_Result_e ePWM_Write(PWM_Index_t tPWMIdx, uint16_t u16PWMValue){
   */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
+	// The systick is used by the RTOS and TIM6 is used for the Tick now
+	if (htim->Instance == TIM6)
+	{
+		HAL_IncTick();
+	}
+
 	Timer_Index_t tTimerIdx = m_tTimerFindHdl(htim);
 	if(-1 != tTimerIdx && NULL != m_atTimerHdl[tTimerIdx].tfTimer_INT_CB){
 		m_atTimerHdl[tTimerIdx].tfTimer_INT_CB(tTimerIdx);
