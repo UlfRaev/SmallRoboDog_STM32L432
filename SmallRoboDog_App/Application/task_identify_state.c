@@ -20,12 +20,13 @@
 #include "task_common_types.h"
 
 // Defines-----------------------------------
-#define BATTERY_OPERATIONAL 1.9
+#define BATTERY_MIN_OPERATIONAL 1.9
 
 // Typedefs----------------------------------
 
 
 // Makros------------------------------------
+#define VALUE_OPERATIONAL( Value ) (BATTERY_MIN_OPERATIONAL <= Value && Value <= 3.3)
 
 
 // Static Function Prototypes----------------
@@ -101,7 +102,7 @@ bool bInit_Task_IdentifyState(void){
 	fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
 
 	// a Measured Value of 1.9 - 2.1 means fully operational
-	if(BATTERY_OPERATIONAL <= fBattVoltage && fBattVoltage <= 3.3 ){
+	if( VALUE_OPERATIONAL(fBattVoltage) ){
 		bRetADC = true;
 	}
 
@@ -169,7 +170,7 @@ void vTask_IdentifyState(void *pvParameters){
 		fBattVoltage = (cfV_Ref/cu32MaxVal) * tADC_Value.Data_u.u16;
 
 		// a Measured Value of 1.9 - 2.1 means fully operational
-		if( !(BATTERY_OPERATIONAL <= fBattVoltage && fBattVoltage <= 3.3) ){
+		if( !(VALUE_OPERATIONAL(fBattVoltage)) ){
 			// Battery no more operational
 			m_bEmptyBattery = true;
 		}
