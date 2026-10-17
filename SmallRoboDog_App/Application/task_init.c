@@ -41,6 +41,9 @@ TaskHandle_t * const m_tInitTaskHandle = NULL;
 // Functions---------------------------------
 void vTaskCreation(void){
 
+	TaskHandle_t * const tDisplayTaskHandle = NULL;
+	TaskHandle_t * const tServoTaskHandle = NULL;
+
 	xTaskCreate(
 			vTask_Init,       // Function pointer
 	        "Init Task",      // Task name
@@ -50,11 +53,14 @@ void vTaskCreation(void){
 			m_tInitTaskHandle // Task handle pointer
 	    );
 
-	xTaskCreate( vTask_Display, "Display Task", 128, NULL, 1, NULL);
+	xTaskCreate( vTask_Display, "Display Task", 128, NULL, 1, tDisplayTaskHandle);
 
 	xTaskCreate( vTask_IdentifyState, "IdentifyState Task", 128, NULL, 1, NULL);
 
-	xTaskCreate( vTask_Servo, "Servo Task", 128, NULL, 1, NULL );
+	xTaskCreate( vTask_Servo, "Servo Task", 128, NULL, 1, tServoTaskHandle );
+
+
+
 }
 
 

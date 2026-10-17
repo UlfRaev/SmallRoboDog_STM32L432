@@ -30,24 +30,30 @@
 
 
 // Static Function Prototypes----------------
-vGPIO_INT_CB_tf tfGPIO_CB;
+static vGPIO_INT_CB_tf tfGPIO_CB;
 
 // Static Global Variables-------------------
 
-static Pin_Index_t m_tBttRight;
-static Pin_Index_t m_tBttMiddle;
-static Pin_Index_t m_tBttLeft;
+// GPIO Pin indices and states
+static Pin_Index_t m_tBttRight = -1;
+static Pin_Index_t m_tBttMiddle = -1;
+static Pin_Index_t m_tBttLeft = -1;
 
-static Pin_Index_t m_tInterrupt;
+static Pin_Index_t m_tInterrupt = -1;
 
 static Dog_State_e m_eDogState = Dog_Default;
+
+// ADC Indices and States
+static ADC_Index_t m_tADC_Pin = -1;
 
 static bool m_bEmptyBattery = false;
 
 const float cfV_Ref = 3.3;
 const uint32_t cu32MaxVal = (1 << (12) )-1;
 
-static ADC_Index_t m_tADC_Pin = -1;
+// Other Task Handels to communicate
+TaskHandle_t * const m_tDisplayTaskHandle = NULL;
+TaskHandle_t * const m_tServoTaskHandle = NULL;
 
 // Static Functions--------------------------
 
@@ -157,6 +163,13 @@ bool bInit_Task_IdentifyState(void){
 	return bRetVal;
 }
 
+
+void vTaskHandlesSet(TaskHandle_t * const tDisplayTaskHandle, TaskHandle_t * const tServoTaskHandle){
+	m_tDisplayTaskHandle = tDisplayTaskHandle;
+	m_tServoTaskHandle = tServoTaskHandle;
+}
+
+
 void vTask_IdentifyState(void *pvParameters){
 
 	ADC_Value_t tADC_Value;
@@ -175,6 +188,8 @@ void vTask_IdentifyState(void *pvParameters){
 			m_bEmptyBattery = true;
 		}
 
+		// The Battery Check is only needed every Second
+		eDelay(1000);
 	}// end for
 }
 

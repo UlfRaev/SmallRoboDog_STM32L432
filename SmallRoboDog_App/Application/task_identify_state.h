@@ -10,6 +10,9 @@
 // Includes----------------------------------
 #include "stdbool.h"
 
+#include "FreeRTOS.h"
+#include "task.h"
+
 // Defines-----------------------------------
 
 // Typedefs----------------------------------
@@ -18,6 +21,8 @@
 
 // Functions---------------------------------
 bool bInit_Task_IdentifyState(void);
+
+void vTaskHandlesSet(TaskHandle_t * const tDisplayTaskHandle, TaskHandle_t * const tServoTaskHandle);
 
 void vTask_IdentifyState(void *pvParameters);
 
