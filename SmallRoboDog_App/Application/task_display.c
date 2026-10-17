@@ -34,7 +34,8 @@
 
 
 // Static Function Prototypes----------------
-
+static void m_tfSW_TimerEyesClose_CB(TimerHandle_t xTimer);
+static void m_tfSW_TimerEyesOpen_CB(TimerHandle_t xTimer);
 
 // Static Global Variables-------------------
 static OLED_Index_t m_tSSD1306;
@@ -43,8 +44,21 @@ static uint8_t m_au8ScreenBuffer[SSD1306_BUFFERSIZE_128x64];
 static bool m_bDogBlink = false;
 volatile bool m_bFaceDrawn = false;
 
-// Static Functions--------------------------
+static TimerHandle_t m_tSW_TimerEyesClose = NULL;
+static TimerHandle_t m_tSW_TimerEyesOpen = NULL;
 
+TaskHandle_t m_tOwnTaskHandle = NULL;
+
+// Static Functions--------------------------
+static void m_tfSW_TimerEyesClose_CB( TimerHandle_t xTimer ){
+	m_bDogBlink = true;
+	xTaskNotifyGive(m_tOwnTaskHandle);
+}
+
+static void m_tfSW_TimerEyesOpen_CB( TimerHandle_t xTimer ){
+	m_bDogBlink = false;
+	xTaskNotifyGive(m_tOwnTaskHandle);
+}
 
 // Functions---------------------------------
 
@@ -66,6 +80,9 @@ bool bInit_Task_Display(void){
 										.ptFont = NULL };
 			eOLEDconfigRet = eOLED_SSD1306_Config(m_tSSD1306, tOLEDconfig);
 
+			m_tSW_TimerEyesClose = xTimerCreate( "Timer Close Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerEyesClose_CB );
+			m_tSW_TimerEyesOpen = xTimerCreate( "Timer Open Eyes", pdMS_TO_TICKS(4800), pdTRUE, (void*) 0, m_tfSW_TimerEyesOpen_CB );
+
 			if(OLED_Success == eOLEDconfigRet){
 				bRetVal = true;
 			}
@@ -77,6 +94,11 @@ bool bInit_Task_Display(void){
 
 void vTask_Display(void *pvParameters){
 	Dog_State_e eDogState = Dog_Default;
+
+	xTimerStart( m_tSW_TimerEyesClose, 0 );
+	xTimerStart( m_tSW_TimerEyesOpen, 0 );
+
+	m_tOwnTaskHandle = xTaskGetCurrentTaskHandle();
 
 	for(;;){
 
@@ -98,48 +120,42 @@ void vTask_Display(void *pvParameters){
 
 		case Dog_Default:
 			if(m_bDogBlink){
-				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefaultBlink);
+				eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefaultBlink);
 			}
 			else{
-				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefault);
+				eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefault);
 			}
 			break;
 
 		case Dog_Excted:
 			if(m_bDogBlink){
-				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogExcitedBlink);
+				eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogExcitedBlink);
 			}
 			else{
-				eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogExcited);
+				eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogExcited);
 			}
 			break;
 
 		case Dog_Pet:
-			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPet);
+			eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPet);
 			break;
 
 		case Dog_PetFinish:
-			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPetFinish);
+			eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPetFinish);
 			break;
 
 		case Dog_PetDisapointed:
-			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPetStop);
+			eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogPetStop);
 			break;
 
 		case Dog_EmptyBattery:
-			eOLEDret = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_BatteryLow);
+			xTimerStop( m_tSW_TimerEyesClose, 0);
+			xTimerStop( m_tSW_TimerEyesOpen, 0);
+
+			eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_BatteryLow);
 			break;
 
 		} // end switch
-
-		if(!m_bDogBlink){
-
-		}
-		else{
-
-		}
-
-
 	} // end for
 }
 
