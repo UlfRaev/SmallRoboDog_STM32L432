@@ -18,6 +18,7 @@
 #include "walking.h"
 
 #include "task_servo.h"
+#include "task_identify_state.h"
 #include "task_common_types.h"
 
 // Defines-----------------------------------
@@ -34,7 +35,6 @@
 
 // Static Global Variables-------------------
 
-static Dog_State_e m_eDogState = Dog_Default;
 
 // Static Functions--------------------------
 
@@ -85,8 +85,15 @@ bool bInit_Task_Servo(void){
 }
 
 void vTask_Servo(void *pvParameters){
+	Dog_State_e eDogState = Dog_Default;
 
 	for(;;){
+
+		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+		taskENTER_CRITICAL();
+		eDogState = eCurrentStateGet();
+		taskEXIT_CRITICAL();
 
 		/*
 			Dog_Default, 	used
@@ -96,7 +103,7 @@ void vTask_Servo(void *pvParameters){
 			Dog_PetDisapointed
 		  */
 
-		  switch(m_eDogState){
+		  switch(eDogState){
 
 		  case Dog_Default:
 			  eWlk_LayDown();
