@@ -59,7 +59,7 @@ void vTaskCreation(void){
 
 	xTaskCreate( vTask_Servo, "Servo Task", 128, NULL, 1, tServoTaskHandle );
 
-
+	vTaskHandlesSet(*tDisplayTaskHandle, *tServoTaskHandle);
 
 }
 

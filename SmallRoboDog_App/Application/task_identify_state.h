@@ -27,7 +27,7 @@ Dog_State_e eCurrentStateGet(void);
 
 bool bInit_Task_IdentifyState(void);
 
-void vTaskHandlesSet(TaskHandle_t * const tDisplayTaskHandle, TaskHandle_t * const tServoTaskHandle);
+void vTaskHandlesSet(TaskHandle_t tDisplayTaskHandle, TaskHandle_t tServoTaskHandle);
 
 void vTask_IdentifyState(void *pvParameters);
 

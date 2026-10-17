@@ -52,12 +52,13 @@ const float cfV_Ref = 3.3;
 const uint32_t cu32MaxVal = (1 << (12) )-1;
 
 // Other Task Handels to communicate
-TaskHandle_t * const m_tDisplayTaskHandle = NULL;
-TaskHandle_t * const m_tServoTaskHandle = NULL;
+TaskHandle_t m_tDisplayTaskHandle = NULL;
+TaskHandle_t m_tServoTaskHandle = NULL;
 
 // Static Functions--------------------------
 
 void tfGPIO_CB(Pin_Index_t tPinIdx){
+	BaseType_t xHigherPriorityTaskWoken = pdFALSE;
 
 #if 0
 	if(tPinIdx == m_tInterrupt){
@@ -79,6 +80,9 @@ void tfGPIO_CB(Pin_Index_t tPinIdx){
 		if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
 			m_eDogState = Dog_Pet;
 		}
+
+		vTaskNotifyGiveFromISR(m_tDisplayTaskHandle, &xHigherPriorityTaskWoken);
+		vTaskNotifyGiveFromISR(m_tServoTaskHandle, &xHigherPriorityTaskWoken);
 	}
 }
 
@@ -169,7 +173,7 @@ bool bInit_Task_IdentifyState(void){
 }
 
 
-void vTaskHandlesSet(TaskHandle_t * const tDisplayTaskHandle, TaskHandle_t * const tServoTaskHandle){
+void vTaskHandlesSet(TaskHandle_t tDisplayTaskHandle, TaskHandle_t tServoTaskHandle){
 	m_tDisplayTaskHandle = tDisplayTaskHandle;
 	m_tServoTaskHandle = tServoTaskHandle;
 }
@@ -192,6 +196,9 @@ void vTask_IdentifyState(void *pvParameters){
 			// Battery no more operational
 			m_bEmptyBattery = true;
 			m_eDogState = Dog_EmptyBattery;
+
+			xTaskNotifyGive(m_tDisplayTaskHandle);
+			xTaskNotifyGive(m_tServoTaskHandle);
 		}
 
 		// The Battery Check is only needed every Second
