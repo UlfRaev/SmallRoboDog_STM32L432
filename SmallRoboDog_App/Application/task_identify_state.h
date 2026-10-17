@@ -13,6 +13,8 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+#include "task_common_types.h"
+
 // Defines-----------------------------------
 
 // Typedefs----------------------------------
@@ -20,6 +22,9 @@
 // Makros------------------------------------
 
 // Functions---------------------------------
+
+Dog_State_e eCurrentStateGet(void);
+
 bool bInit_Task_IdentifyState(void);
 
 void vTaskHandlesSet(TaskHandle_t * const tDisplayTaskHandle, TaskHandle_t * const tServoTaskHandle);

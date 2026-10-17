@@ -41,7 +41,7 @@ static Pin_Index_t m_tBttLeft = -1;
 
 static Pin_Index_t m_tInterrupt = -1;
 
-static Dog_State_e m_eDogState = Dog_Default;
+volatile Dog_State_e m_eDogState = Dog_Default;
 
 // ADC Indices and States
 static ADC_Index_t m_tADC_Pin = -1;
@@ -84,6 +84,11 @@ void tfGPIO_CB(Pin_Index_t tPinIdx){
 
 
 // Functions---------------------------------
+
+Dog_State_e eCurrentStateGet(void){
+	return m_eDogState;
+}
+
 
 bool bInit_Task_IdentifyState(void){
 	bool bRetVal = false;
@@ -186,6 +191,7 @@ void vTask_IdentifyState(void *pvParameters){
 		if( !(VALUE_OPERATIONAL(fBattVoltage)) ){
 			// Battery no more operational
 			m_bEmptyBattery = true;
+			m_eDogState = Dog_EmptyBattery;
 		}
 
 		// The Battery Check is only needed every Second
