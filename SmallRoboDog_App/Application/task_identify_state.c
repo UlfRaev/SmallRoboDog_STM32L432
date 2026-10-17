@@ -194,8 +194,11 @@ void vTask_IdentifyState(void *pvParameters){
 		// a Measured Value of 1.9 - 2.1 means fully operational
 		if( !(VALUE_OPERATIONAL(fBattVoltage)) ){
 			// Battery no more operational
+
+			taskENTER_CRITICAL();
 			m_bEmptyBattery = true;
 			m_eDogState = Dog_EmptyBattery;
+			taskEXIT_CRITICAL();
 
 			xTaskNotifyGive(m_tDisplayTaskHandle);
 			xTaskNotifyGive(m_tServoTaskHandle);
