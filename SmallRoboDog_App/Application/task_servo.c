@@ -9,18 +9,12 @@
 #include "main.h"
 #include "tim.h"
 
-#include "FreeRTOS.h"
-#include "task.h"
-#include "queue.h"
-
 #include "abstraction_utils.h"
 #include "timer_abstraction.h"
 
 #include "walking.h"
 
 #include "task_servo.h"
-#include "task_identify_state.h"
-#include "task_common_types.h"
 
 // Defines-----------------------------------
 
@@ -37,12 +31,14 @@
 // Static Global Variables-------------------
 static QueueHandle_t m_tQueue2Servo = NULL;
 
+static TaskHandle_t * m_ptServoTaskHandle = NULL;
+
 // Static Functions--------------------------
 
 
 // Functions---------------------------------
 
-bool bInit_Task_Servo(void){
+bool bInit_Task_Servo(TaskHandle_t * ptServoTaskHandle){
 	bool bRetVal = false;
 	Timer_Result_e eTim1Ret = Timer_Failed, eTim16Ret = Timer_Failed;
 
@@ -51,6 +47,8 @@ bool bInit_Task_Servo(void){
 	PWM_Index_t tFrontLeft = -1;
 	PWM_Index_t tTail = -1;
 	PWM_Index_t tBackLeft = -1;
+
+	m_ptServoTaskHandle = ptServoTaskHandle;
 
 	// Setup Timer, PWM and Legs
 	Timer_Index_t tTIMER_1 = tTimer_Init(&htim1, Bus_Blocking);
@@ -87,8 +85,9 @@ bool bInit_Task_Servo(void){
 	return bRetVal;
 }
 
-QueueHandle_t * ptQueue2ServoSet(void){
-	return &m_tQueue2Servo;
+RTOS_Handles_t ptHandlesOfServoGet(void){
+	RTOS_Handles_t tRetVal = {.ptQueueHandle = &m_tQueue2Servo, .ptTaskHandle = m_ptServoTaskHandle};
+	return tRetVal;
 }
 
 void vTask_Servo(void *pvParameters){

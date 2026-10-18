@@ -11,9 +11,7 @@
 
 #include <stdbool.h>
 
-#include "FreeRTOS.h"
-#include "task.h"
-#include "queue.h"
+#include "task_common_types.h"
 
 // Defines-----------------------------------
 
@@ -23,9 +21,9 @@
 
 // Functions---------------------------------
 
-bool bInit_Task_Servo(void);
+bool bInit_Task_Servo(TaskHandle_t * ptServoTaskHandle);
 
-QueueHandle_t * ptQueue2ServoSet(void);
+RTOS_Handles_t ptHandlesOfServoGet(void);
 
 void vTask_Servo(void *pvParameters);
 

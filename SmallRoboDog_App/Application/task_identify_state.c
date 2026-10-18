@@ -9,16 +9,13 @@
 #include "main.h"
 #include "adc.h"
 
-#include "FreeRTOS.h"
-#include "task.h"
-#include "queue.h"
-
 #include "abstraction_utils.h"
 #include "adc_mcu_abstraction.h"
 #include "gpio_mcu_abstraction.h"
 
 #include "task_identify_state.h"
-#include "task_common_types.h"
+#include "task_servo.h"
+#include "task_display.h"
 
 // Defines-----------------------------------
 #define BATTERY_MIN_OPERATIONAL 1.9
@@ -53,16 +50,14 @@ const float cfV_Ref = 3.3;
 const uint32_t cu32MaxVal = (1 << (12) )-1;
 
 // Other Task Handels to communicate
-static TaskHandle_t m_tDisplayTaskHandle = NULL;
-static TaskHandle_t m_tServoTaskHandle = NULL;
-
-static QueueHandle_t * m_ptQueue2Display = NULL;
-static QueueHandle_t * m_ptQueue2Servo = NULL;
+static RTOS_Handles_t m_tDisplayRTOSHandles = {.ptQueueHandle = NULL, .ptTaskHandle = NULL};
+static RTOS_Handles_t m_tServoRTOSHandles = {.ptQueueHandle = NULL, .ptTaskHandle = NULL};
 
 // Static Functions--------------------------
 
 void tfGPIO_CB(Pin_Index_t tPinIdx){
 	BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+	Dog_State_e eDogState = Dog_Default;
 
 #if 0
 	if(tPinIdx == m_tInterrupt){
@@ -74,22 +69,22 @@ void tfGPIO_CB(Pin_Index_t tPinIdx){
 
 	if(!m_bEmptyBattery){
 		if(GPIO_LOW == eGPIO_PinRead(m_tBttRight) ){
-			m_eDogState = Dog_Excted;
+			m_eDogState = eDogState = Dog_Excted;
 		}
 
 		if(GPIO_LOW == eGPIO_PinRead(m_tBttMiddle) ){
-			m_eDogState = Dog_Default;
+			m_eDogState = eDogState = Dog_Default;
 		}
 
 		if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
-			m_eDogState = Dog_Pet;
+			m_eDogState = eDogState = Dog_Pet;
 		}
 
-		xQueueOverwriteFromISR(*m_ptQueue2Display, &m_eDogState, &xHigherPriorityTaskWoken);
-		xQueueOverwriteFromISR(*m_ptQueue2Servo, &m_eDogState, &xHigherPriorityTaskWoken);
+		xQueueOverwriteFromISR(*m_tDisplayRTOSHandles.ptQueueHandle, &eDogState, &xHigherPriorityTaskWoken);
+		xQueueOverwriteFromISR(*m_tServoRTOSHandles.ptQueueHandle, &eDogState, &xHigherPriorityTaskWoken);
 
-		vTaskNotifyGiveFromISR(m_tDisplayTaskHandle, &xHigherPriorityTaskWoken);
-		vTaskNotifyGiveFromISR(m_tServoTaskHandle, &xHigherPriorityTaskWoken);
+		vTaskNotifyGiveFromISR(*m_tDisplayRTOSHandles.ptTaskHandle, &xHigherPriorityTaskWoken);
+		vTaskNotifyGiveFromISR(*m_tServoRTOSHandles.ptTaskHandle, &xHigherPriorityTaskWoken);
 	}
 }
 
@@ -101,7 +96,7 @@ Dog_State_e eCurrentStateGet(void){
 }
 
 
-bool bInit_Task_IdentifyState(void){
+bool bInit_Task_IdentifyState(TaskHandle_t * ptIdentifyStateTaskHandle){
 	bool bRetVal = false;
 	bool bRetA = false, bRetB = false, bRetADC = false;
 	GPIO_Result_e eConfigRet = GPIO_Success;
@@ -110,6 +105,9 @@ bool bInit_Task_IdentifyState(void){
 
 	Port_Index_t tGPIO_A = -1;
 	Port_Index_t tGPIO_B = -1;
+
+	(void)ptIdentifyStateTaskHandle;
+
 	// Setup ADC
 	// ADC In ADC 1 Chl 12
 	m_tADC_Pin = tADC_Channel_Init(&hadc1, 12, Bus_Interrupt);
@@ -172,8 +170,8 @@ bool bInit_Task_IdentifyState(void){
 		}
 	}
 
-	m_ptQueue2Display = ptQueue2DisplaySet();
-	m_ptQueue2Servo = ptQueue2ServoSet();
+	m_tDisplayRTOSHandles = ptHandlesOfDisplayGet();
+	m_tServoRTOSHandles = ptHandlesOfServoGet();
 
 	if(bRetA && bRetB && bRetADC){
 		bRetVal = true;
@@ -183,16 +181,10 @@ bool bInit_Task_IdentifyState(void){
 }
 
 
-void vTaskHandlesSet(TaskHandle_t tDisplayTaskHandle, TaskHandle_t tServoTaskHandle){
-	m_tDisplayTaskHandle = tDisplayTaskHandle;
-	m_tServoTaskHandle = tServoTaskHandle;
-}
-
-
 void vTask_IdentifyState(void *pvParameters){
-
 	ADC_Value_t tADC_Value;
 	float fBattVoltage;
+	Dog_State_e eDogState = Dog_Default;
 
 	for(;;){
 
@@ -206,13 +198,13 @@ void vTask_IdentifyState(void *pvParameters){
 			// Battery no more operational
 
 			m_bEmptyBattery = true;
-			m_eDogState = Dog_EmptyBattery;
+			m_eDogState = eDogState = Dog_EmptyBattery;
 
-			xQueueOverwrite(*m_ptQueue2Display, &m_eDogState);
-			xQueueOverwrite(*m_ptQueue2Servo, &m_eDogState);
+			xQueueOverwrite(*m_tDisplayRTOSHandles.ptQueueHandle, &eDogState);
+			xQueueOverwrite(*m_tServoRTOSHandles.ptQueueHandle, &eDogState);
 
-			xTaskNotifyGive(m_tDisplayTaskHandle);
-			xTaskNotifyGive(m_tServoTaskHandle);
+			xTaskNotifyGive(*m_tDisplayRTOSHandles.ptTaskHandle);
+			xTaskNotifyGive(*m_tServoRTOSHandles.ptTaskHandle);
 		}
 
 		// The Battery Check is only needed every Second

@@ -11,9 +11,7 @@
 
 #include <stdbool.h>
 
-#include "FreeRTOS.h"
-#include "task.h"
-#include "queue.h"
+#include "task_common_types.h"
 
 // Defines-----------------------------------
 
@@ -23,9 +21,9 @@
 
 // Functions---------------------------------
 
-bool bInit_Task_Display(void);
+bool bInit_Task_Display(TaskHandle_t * ptDisplayTaskHandle);
 
-QueueHandle_t * ptQueue2DisplaySet(void);
+RTOS_Handles_t ptHandlesOfDisplayGet(void);
 
 void vTask_Display(void *pvParameters);
 

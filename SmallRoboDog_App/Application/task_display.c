@@ -8,11 +8,6 @@
 #include "main.h"
 #include "i2c.h"
 
-#include "FreeRTOS.h"
-#include "task.h"
-#include "queue.h"
-#include "timers.h"
-
 #include "abstraction_utils.h"
 #include "i2c_ctrl_abstraction.h"
 
@@ -22,8 +17,6 @@
 #include "batteryindicator.h"
 
 #include "task_display.h"
-#include "task_common_types.h"
-#include "task_identify_state.h"
 
 // Defines-----------------------------------
 
@@ -49,29 +42,30 @@ volatile bool m_bFaceDrawn = false;
 static TimerHandle_t m_tSW_TimerEyesClose = NULL;
 static TimerHandle_t m_tSW_TimerEyesOpen = NULL;
 
-static TaskHandle_t m_tOwnTaskHandle = NULL;
-
+static TaskHandle_t * m_ptDisplayTaskHandle = NULL;
 static QueueHandle_t m_tQueue2Display = NULL;
 
 // Static Functions--------------------------
 static void m_tfSW_TimerEyesClose_CB( TimerHandle_t xTimer ){
 	m_bDogBlink = true;
-	xTaskNotifyGive(m_tOwnTaskHandle);
+	xTaskNotifyGive(m_ptDisplayTaskHandle);
 }
 
 static void m_tfSW_TimerEyesOpen_CB( TimerHandle_t xTimer ){
 	m_bDogBlink = false;
-	xTaskNotifyGive(m_tOwnTaskHandle);
+	xTaskNotifyGive(m_ptDisplayTaskHandle);
 }
 
 // Functions---------------------------------
 
-bool bInit_Task_Display(void){
+bool bInit_Task_Display(TaskHandle_t * ptDisplayTaskHandle){
 	bool bRetVal = false;
 	OLED_Result_e eOLEDconfigRet;
 
 	// Set up I2C and Display
 	I2C_Index_t tI2Cidx = tI2C_Ctrl_Init(&hi2c1, Bus_Interrupt);
+
+	m_ptDisplayTaskHandle = ptDisplayTaskHandle;
 
 	if(-1 != tI2Cidx){
 		m_tSSD1306 = tOLED_SSD1306_I2C_Init(tI2Cidx, 0x3C, OLED_SSD1306_128x64, m_au8ScreenBuffer, 2);
@@ -98,8 +92,9 @@ bool bInit_Task_Display(void){
 	return bRetVal;
 }
 
-QueueHandle_t * ptQueue2DisplaySet(void){
-	return &m_tQueue2Display;
+RTOS_Handles_t ptHandlesOfDisplayGet(void){
+	RTOS_Handles_t tRetVal = {.ptQueueHandle = &m_tQueue2Display, .ptTaskHandle = m_ptDisplayTaskHandle};
+	return tRetVal;
 }
 
 void vTask_Display(void *pvParameters){
@@ -107,8 +102,6 @@ void vTask_Display(void *pvParameters){
 
 	xTimerStart( m_tSW_TimerEyesClose, 0 );
 	xTimerStart( m_tSW_TimerEyesOpen, 0 );
-
-	m_tOwnTaskHandle = xTaskGetCurrentTaskHandle();
 
 	for(;;){
 

@@ -9,6 +9,11 @@
 
 // Includes----------------------------------
 
+#include "FreeRTOS.h"
+#include "task.h"
+#include "timers.h"
+#include "queue.h"
+
 // Defines-----------------------------------
 
 // Typedefs----------------------------------
@@ -23,6 +28,10 @@ typedef enum{
 	Dog_EmptyBattery
 }Dog_State_e;
 
+typedef struct RTOS_Handles_str{
+	TaskHandle_t * ptTaskHandle;
+	QueueHandle_t * ptQueueHandle;
+}RTOS_Handles_t;
 
 // Makros------------------------------------
 

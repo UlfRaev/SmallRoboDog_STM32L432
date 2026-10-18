@@ -33,7 +33,11 @@
 
 
 // Static Global Variables-------------------
-TaskHandle_t * const m_tInitTaskHandle = NULL;
+static TaskHandle_t * m_ptInitTaskHandle = NULL;
+
+static TaskHandle_t * m_ptDisplayTaskHandle = NULL;
+static TaskHandle_t * m_ptIdentifyStateTaskHandle = NULL;
+static TaskHandle_t * m_ptServoTaskHandle = NULL;
 
 // Static Functions--------------------------
 
@@ -41,8 +45,7 @@ TaskHandle_t * const m_tInitTaskHandle = NULL;
 // Functions---------------------------------
 void vTaskCreation(void){
 
-	TaskHandle_t * const tDisplayTaskHandle = NULL;
-	TaskHandle_t * const tServoTaskHandle = NULL;
+
 
 	xTaskCreate(
 			vTask_Init,       // Function pointer
@@ -50,30 +53,30 @@ void vTaskCreation(void){
 	        128,              // Stack depth (words)
 	        NULL,             // Parameters passed to task
 	        32,               // Task Priority
-			m_tInitTaskHandle // Task handle pointer
+			m_ptInitTaskHandle // Task handle pointer
 	    );
 
-	xTaskCreate( vTask_Display, "Display Task", 128, NULL, 1, tDisplayTaskHandle);
+	xTaskCreate( vTask_Display, "Display Task", 128, NULL, 1, m_ptDisplayTaskHandle);
 
-	xTaskCreate( vTask_IdentifyState, "IdentifyState Task", 128, NULL, 1, NULL);
+	xTaskCreate( vTask_IdentifyState, "IdentifyState Task", 128, NULL, 1, m_ptIdentifyStateTaskHandle);
 
-	xTaskCreate( vTask_Servo, "Servo Task", 128, NULL, 1, tServoTaskHandle );
+	xTaskCreate( vTask_Servo, "Servo Task", 128, NULL, 1, m_ptServoTaskHandle );
 
-	vTaskHandlesSet(*tDisplayTaskHandle, *tServoTaskHandle);
+	// vTaskHandlesSet(*tDisplayTaskHandle, *tServoTaskHandle);
 
 }
 
 
 void vTask_Init(void *pvParameters){
 
-	bInit_Task_Display();
+	bInit_Task_Display(m_ptDisplayTaskHandle);
 
-	bInit_Task_IdentifyState();
+	bInit_Task_IdentifyState(m_ptIdentifyStateTaskHandle);
 
-	bInit_Task_Servo();
+	bInit_Task_Servo(m_ptServoTaskHandle);
 
-	if( NULL != m_tInitTaskHandle ){
-		vTaskDelete( *m_tInitTaskHandle );
+	if( NULL != m_ptInitTaskHandle ){
+		vTaskDelete( *m_ptInitTaskHandle );
 	}
 
 	// If the deletion fails, this Task has nothing more to do
