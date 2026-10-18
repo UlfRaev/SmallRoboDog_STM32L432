@@ -5,11 +5,24 @@
 // brief:
 
 // Includes----------------------------------
-#include "bus_utils.h"
+
+#include <stdbool.h>
 
 #include "stm32l4xx_hal.h"
 
-#include <stdbool.h>
+#include "bus_utils.h"
+
+#if RTOS
+
+#if FREERTOS
+#include "FreeRTOS.h"
+#include "task.h"
+#include "event_groups.h"
+#else
+#error "NO RTOS defined"
+#endif
+
+#endif
 
 // Defines-----------------------------------
 #define HDL_DEFAULT { .bTxRx = false}
@@ -48,6 +61,15 @@ static Bus_Hdl_t m_atHdlTbl[ ] = {
 };
 
 static BusIdx_t m_tBusCnt = 0;
+
+#ifdef RTOS
+
+#ifdef FREERTOS
+static EventGroupHandle_t m_tBusEventGroup = NULL;
+#endif
+
+#endif
+
 // Static Functions--------------------------
 
 
@@ -58,6 +80,17 @@ BusIdx_t tBus_Register(Bus_Protocoll_e eBusProtocoll, BusIdx_t tBusSrcIdx){
 
 	if( BUS_CNT >= (m_tBusCnt +1) ){
 		tRetVal = eBusProtocoll + tBusSrcIdx;
+
+#ifdef RTOS
+
+#ifdef FREERTOS
+		if(NULL == m_tBusEventGroup){
+			m_tBusEventGroup = xEventGroupCreate();
+		}
+#endif
+
+#endif
+
 	}
 
 	return tRetVal;
@@ -77,6 +110,16 @@ Bus_Result_e eBus_HandleINT(BusIdx_t tBusDstIdx){
 
 	if(m_atHdlTbl[tBusDstIdx].bTxRx){
 		m_atHdlTbl[tBusDstIdx].bTxRx = false;
+
+#ifdef RTOS
+
+#ifdef FREERTOS
+		BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+		xEventGroupSetBitsFromISR(m_tBusEventGroup, (1<<tBusDstIdx), &xHigherPriorityTaskWoken );
+#endif
+
+#endif
+
 		eRetVal = Bus_Success;
 	}
 
@@ -88,6 +131,7 @@ Bus_Result_e eBus_HandleINT(BusIdx_t tBusDstIdx){
 Bus_Result_e eBus_Hold(BusIdx_t tBusDstIdx){
 	Bus_Result_e eRetVal = Bus_Success;
 
+#ifdef BAREMETAL
 	uint32_t u32TimeOut = HAL_GetTick() + BUS_TIMEOUT;
 	uint32_t u32StartTick = HAL_GetTick();
 
@@ -98,6 +142,17 @@ Bus_Result_e eBus_Hold(BusIdx_t tBusDstIdx){
 			break;
 		}
 	}
+#else
+
+#ifdef FREERTOS
+	EventBits_t tEventBits = 0;
+	tEventBits = xEventGroupWaitBits( m_tBusEventGroup, (1<<tBusDstIdx), pdTRUE, pdTRUE, BUS_TIMEOUT );
+	if( 1UL == ((tEventBits >> tBusDstIdx) & 1UL) ){
+		eRetVal = Bus_Timeout;
+	}
+#endif
+
+#endif
 
 	m_atHdlTbl[tBusDstIdx].bTxRx = false;
 	return eRetVal;
