@@ -45,22 +45,20 @@ static TaskHandle_t * m_ptServoTaskHandle = NULL;
 // Functions---------------------------------
 void vTaskCreation(void){
 
-
-
 	xTaskCreate(
 			vTask_Init,       // Function pointer
 	        "Init Task",      // Task name
-	        128,              // Stack depth (words)
+	        512,              // Stack depth (words)
 	        NULL,             // Parameters passed to task
 	        32,               // Task Priority
 			m_ptInitTaskHandle // Task handle pointer
 	    );
 
-	xTaskCreate( vTask_Display, "Display Task", 128, NULL, 1, m_ptDisplayTaskHandle);
+	xTaskCreate( vTask_Display, "Display Task", 512, NULL, 1, m_ptDisplayTaskHandle);
 
-	xTaskCreate( vTask_IdentifyState, "IdentifyState Task", 128, NULL, 1, m_ptIdentifyStateTaskHandle);
+	xTaskCreate( vTask_IdentifyState, "IdentifyState Task", 512, NULL, 1, m_ptIdentifyStateTaskHandle);
 
-	xTaskCreate( vTask_Servo, "Servo Task", 128, NULL, 1, m_ptServoTaskHandle );
+	xTaskCreate( vTask_Servo, "Servo Task", 512, NULL, 1, m_ptServoTaskHandle );
 
 	// vTaskHandlesSet(*tDisplayTaskHandle, *tServoTaskHandle);
 
@@ -75,7 +73,7 @@ void vTask_Init(void *pvParameters){
 
 	bInit_Task_Servo(m_ptServoTaskHandle);
 
-	if( NULL != m_ptInitTaskHandle ){
+	if( NULL != *m_ptInitTaskHandle ){
 		vTaskDelete( *m_ptInitTaskHandle );
 	}
 

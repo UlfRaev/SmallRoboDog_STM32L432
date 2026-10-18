@@ -505,7 +505,7 @@ GPIO_Result_e eGPIO_INT_Register(Pin_Index_t tPinIdx, vGPIO_INT_CB_tf * tfGPIO_I
 
 		m_atRegisteredCallbacks[tInterruptIRQn.i16ExtiTblIdx].tfGPIO_INT_CB = tfGPIO_INT_CB;
 
-		NVIC_SetPriority (tInterruptIRQn.eIRQtype, 1);  // Set Priority
+		NVIC_SetPriority (tInterruptIRQn.eIRQtype, 6);  // Set Priority
 		NVIC_EnableIRQ (tInterruptIRQn.eIRQtype);  // Enable Interrupt
 		eRetVal = GPIO_Success;
 	}

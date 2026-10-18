@@ -114,8 +114,10 @@ Bus_Result_e eBus_HandleINT(BusIdx_t tBusDstIdx){
 #ifdef RTOS
 
 #ifdef FREERTOS
-		BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+		BaseType_t xHigherPriorityTaskWoken = pdTRUE;
 		xEventGroupSetBitsFromISR(m_tBusEventGroup, (1<<tBusDstIdx), &xHigherPriorityTaskWoken );
+
+		portYIELD_FROM_ISR(pdFALSE);
 #endif
 
 #endif
