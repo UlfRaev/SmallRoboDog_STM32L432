@@ -9,7 +9,11 @@
 
 // Includes----------------------------------
 
-#include "stdbool.h"
+#include <stdbool.h>
+
+#include "FreeRTOS.h"
+#include "task.h"
+#include "queue.h"
 
 // Defines-----------------------------------
 
@@ -20,6 +24,8 @@
 // Functions---------------------------------
 
 bool bInit_Task_Servo(void);
+
+QueueHandle_t * ptQueue2ServoSet(void);
 
 void vTask_Servo(void *pvParameters);
 

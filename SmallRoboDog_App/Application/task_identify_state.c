@@ -11,6 +11,7 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
+#include "queue.h"
 
 #include "abstraction_utils.h"
 #include "adc_mcu_abstraction.h"
@@ -52,8 +53,11 @@ const float cfV_Ref = 3.3;
 const uint32_t cu32MaxVal = (1 << (12) )-1;
 
 // Other Task Handels to communicate
-TaskHandle_t m_tDisplayTaskHandle = NULL;
-TaskHandle_t m_tServoTaskHandle = NULL;
+static TaskHandle_t m_tDisplayTaskHandle = NULL;
+static TaskHandle_t m_tServoTaskHandle = NULL;
+
+static QueueHandle_t * m_ptQueue2Display = NULL;
+static QueueHandle_t * m_ptQueue2Servo = NULL;
 
 // Static Functions--------------------------
 
@@ -80,6 +84,9 @@ void tfGPIO_CB(Pin_Index_t tPinIdx){
 		if(GPIO_LOW == eGPIO_PinRead(m_tBttLeft) ){
 			m_eDogState = Dog_Pet;
 		}
+
+		xQueueOverwriteFromISR(*m_ptQueue2Display, &m_eDogState, &xHigherPriorityTaskWoken);
+		xQueueOverwriteFromISR(*m_ptQueue2Servo, &m_eDogState, &xHigherPriorityTaskWoken);
 
 		vTaskNotifyGiveFromISR(m_tDisplayTaskHandle, &xHigherPriorityTaskWoken);
 		vTaskNotifyGiveFromISR(m_tServoTaskHandle, &xHigherPriorityTaskWoken);
@@ -165,6 +172,9 @@ bool bInit_Task_IdentifyState(void){
 		}
 	}
 
+	m_ptQueue2Display = ptQueue2DisplaySet();
+	m_ptQueue2Servo = ptQueue2ServoSet();
+
 	if(bRetA && bRetB && bRetADC){
 		bRetVal = true;
 	}
@@ -195,10 +205,11 @@ void vTask_IdentifyState(void *pvParameters){
 		if( !(VALUE_OPERATIONAL(fBattVoltage)) ){
 			// Battery no more operational
 
-			taskENTER_CRITICAL();
 			m_bEmptyBattery = true;
 			m_eDogState = Dog_EmptyBattery;
-			taskEXIT_CRITICAL();
+
+			xQueueOverwrite(*m_ptQueue2Display, &m_eDogState);
+			xQueueOverwrite(*m_ptQueue2Servo, &m_eDogState);
 
 			xTaskNotifyGive(m_tDisplayTaskHandle);
 			xTaskNotifyGive(m_tServoTaskHandle);

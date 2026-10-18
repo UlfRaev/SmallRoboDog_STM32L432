@@ -11,6 +11,7 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
+#include "queue.h"
 
 #include "abstraction_utils.h"
 #include "timer_abstraction.h"
@@ -34,7 +35,7 @@
 
 
 // Static Global Variables-------------------
-
+static QueueHandle_t m_tQueue2Servo = NULL;
 
 // Static Functions--------------------------
 
@@ -75,6 +76,8 @@ bool bInit_Task_Servo(void){
 		tBackLeft = tPWM_Init(tTIMER_16, 1, PWM_ComplimenteryPin);
 	}
 
+	m_tQueue2Servo = xQueueCreate(1, sizeof(Dog_State_e));
+
 	if(-1 != tFrontRight && -1 != tBackRight && -1 != tFrontLeft && -1 != tBackLeft && -1 != tTail){
 		if( Walking_Success == eWlk_Legs_Init(tFrontLeft, tFrontRight, tBackLeft, tBackRight, tTail) ){
 			bRetVal = true;
@@ -82,6 +85,10 @@ bool bInit_Task_Servo(void){
 	}
 
 	return bRetVal;
+}
+
+QueueHandle_t * ptQueue2ServoSet(void){
+	return &m_tQueue2Servo;
 }
 
 void vTask_Servo(void *pvParameters){

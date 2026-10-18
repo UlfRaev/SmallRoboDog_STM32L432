@@ -10,6 +10,7 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
+#include "queue.h"
 #include "timers.h"
 
 #include "abstraction_utils.h"
@@ -44,10 +45,13 @@ static uint8_t m_au8ScreenBuffer[SSD1306_BUFFERSIZE_128x64];
 static bool m_bDogBlink = false;
 volatile bool m_bFaceDrawn = false;
 
+
 static TimerHandle_t m_tSW_TimerEyesClose = NULL;
 static TimerHandle_t m_tSW_TimerEyesOpen = NULL;
 
-TaskHandle_t m_tOwnTaskHandle = NULL;
+static TaskHandle_t m_tOwnTaskHandle = NULL;
+
+static QueueHandle_t m_tQueue2Display = NULL;
 
 // Static Functions--------------------------
 static void m_tfSW_TimerEyesClose_CB( TimerHandle_t xTimer ){
@@ -83,6 +87,8 @@ bool bInit_Task_Display(void){
 			m_tSW_TimerEyesClose = xTimerCreate( "Timer Close Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerEyesClose_CB );
 			m_tSW_TimerEyesOpen = xTimerCreate( "Timer Open Eyes", pdMS_TO_TICKS(4800), pdTRUE, (void*) 0, m_tfSW_TimerEyesOpen_CB );
 
+			m_tQueue2Display = xQueueCreate(1, sizeof(Dog_State_e));
+
 			if(OLED_Success == eOLEDconfigRet){
 				bRetVal = true;
 			}
@@ -90,6 +96,10 @@ bool bInit_Task_Display(void){
 	}
 
 	return bRetVal;
+}
+
+QueueHandle_t * ptQueue2DisplaySet(void){
+	return &m_tQueue2Display;
 }
 
 void vTask_Display(void *pvParameters){
