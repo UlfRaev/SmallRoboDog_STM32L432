@@ -92,53 +92,54 @@ RTOS_Handles_t ptHandlesOfServoGet(void){
 
 void vTask_Servo(void *pvParameters){
 	Dog_State_e eDogState = Dog_Default;
+	BaseType_t tQueueRecRet = pdPASS;
 
 	for(;;){
 
 		ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
 
-		taskENTER_CRITICAL();
-		eDogState = eCurrentStateGet();
-		taskEXIT_CRITICAL();
+		tQueueRecRet = xQueueReceive(m_tQueue2Servo, &eDogState, 0);
 
-		/*
-			Dog_Default, 	used
-			Dog_Excted,  	used
-			Dog_Pet,		used
-			Dog_PetFinish,
-			Dog_PetDisapointed
-		  */
+		if( !(errQUEUE_EMPTY == tQueueRecRet) ){
 
-		  switch(eDogState){
+			/*
+				Dog_Default, 	used
+				Dog_Excted,  	used
+				Dog_Pet,		used
+				Dog_PetFinish,
+				Dog_PetDisapointed
+			  */
 
-		  case Dog_Default:
-			  eWlk_LayDown();
-			  break;
+			  switch(eDogState){
 
-		  case Dog_Excted:
-			  eWlk_Sit();
-			  break;
+			  case Dog_Default:
+				  eWlk_LayDown();
+				  break;
 
-		  case Dog_Pet:
-			  eWlk_Happy();
-			  // eWlk_Stand();
-			  break;
+			  case Dog_Excted:
+				  eWlk_Sit();
+				  break;
 
-		  case Dog_PetFinish:
+			  case Dog_Pet:
+				  eWlk_Happy();
+				  // eWlk_Stand();
+				  break;
 
-			  break;
+			  case Dog_PetFinish:
 
-		  case Dog_PetDisapointed:
+				  break;
 
-			  break;
+			  case Dog_PetDisapointed:
 
-		  case Dog_EmptyBattery:
-			  // Do Nothing
-			  __NOP();
-			  break;
-		  }
+				  break;
 
-	}
+			  case Dog_EmptyBattery:
+				  // Do Nothing
+				  __NOP();
+				  break;
+			  } // end switch
+		} // end if
+	} // end for
 }
 
 
