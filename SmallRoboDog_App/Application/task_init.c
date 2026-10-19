@@ -43,7 +43,7 @@ static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
 
-#if 0
+#if 1
 void vApplicationStackOverflowHook( TaskHandle_t xTask, char *pcTaskName)
 {
     (void)xTask;
@@ -91,9 +91,11 @@ void vTaskCreation(void){
 
 void vTask_Init(void *pvParameters){
 
-		bInit_Task_Display(&m_tDisplayTaskHandle);
-		bInit_Task_IdentifyState(&m_tIdentifyStateTaskHandle);
-		bInit_Task_Servo(&m_tServoTaskHandle);
+		bInit_Task_Display(m_tDisplayTaskHandle);
+		bInit_Task_Servo(m_tServoTaskHandle);
+		bInit_Task_IdentifyState(m_tIdentifyStateTaskHandle);
+		// IdentifyState gets Handles of the other two Tasks, this only works if the other handles
+		// are already created
 
 		xEventGroupSetBits(m_tInitEventGroup, INIT_DONE_BIT);
 
