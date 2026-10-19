@@ -43,7 +43,7 @@ static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
 
-#if 1
+#if 0
 void vApplicationStackOverflowHook( TaskHandle_t xTask, char *pcTaskName)
 {
     (void)xTask;
