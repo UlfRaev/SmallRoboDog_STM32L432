@@ -116,7 +116,7 @@ TickFrequncy_e eTickFrequencyGet(void){
 		break;
 	}
 
-	return tTickFreq;
+	return eRetVal;
 }
 
 // EOF
