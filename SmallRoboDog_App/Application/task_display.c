@@ -42,30 +42,36 @@ volatile bool m_bFaceDrawn = false;
 static TimerHandle_t m_tSW_TimerEyesClose = NULL;
 static TimerHandle_t m_tSW_TimerEyesOpen = NULL;
 
-static TaskHandle_t * m_ptDisplayTaskHandle = NULL;
+static TaskHandle_t m_tDisplayTaskHandle = NULL;
 static QueueHandle_t m_tQueue2Display = NULL;
+
+static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
 static void m_tfSW_TimerEyesClose_CB( TimerHandle_t xTimer ){
 	m_bDogBlink = true;
-	xTaskNotifyGive(*m_ptDisplayTaskHandle);
+	xTaskNotifyGive(m_tDisplayTaskHandle);
 }
 
 static void m_tfSW_TimerEyesOpen_CB( TimerHandle_t xTimer ){
 	m_bDogBlink = false;
-	xTaskNotifyGive(*m_ptDisplayTaskHandle);
+	xTaskNotifyGive(m_tDisplayTaskHandle);
 }
 
 // Functions---------------------------------
 
-bool bInit_Task_Display(TaskHandle_t * ptDisplayTaskHandle){
+void vTask_Display_InitEventGet(EventGroupHandle_t tInitEventGroup){
+	m_tInitEventGroup = tInitEventGroup;
+}
+
+bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle){
 	bool bRetVal = false;
 	OLED_Result_e eOLEDconfigRet;
 
 	// Set up I2C and Display
 	I2C_Index_t tI2Cidx = tI2C_Ctrl_Init(&hi2c1, Bus_Interrupt);
 
-	m_ptDisplayTaskHandle = ptDisplayTaskHandle;
+	m_tDisplayTaskHandle = tDisplayTaskHandle;
 
 	if(-1 != tI2Cidx){
 		m_tSSD1306 = tOLED_SSD1306_I2C_Init(tI2Cidx, 0x3C, OLED_SSD1306_128x64, m_au8ScreenBuffer, 2);
@@ -93,13 +99,15 @@ bool bInit_Task_Display(TaskHandle_t * ptDisplayTaskHandle){
 }
 
 RTOS_Handles_t ptHandlesOfDisplayGet(void){
-	RTOS_Handles_t tRetVal = {.ptQueueHandle = &m_tQueue2Display, .ptTaskHandle = m_ptDisplayTaskHandle};
+	RTOS_Handles_t tRetVal = {.tQueueHandle = m_tQueue2Display, .tTaskHandle = m_tDisplayTaskHandle};
 	return tRetVal;
 }
 
 void vTask_Display(void *pvParameters){
 	Dog_State_e eDogState = Dog_Default;
 	BaseType_t tQueueRecRet = pdPASS;
+
+	xEventGroupWaitBits( m_tInitEventGroup, INIT_DONE_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
 
 	xTimerStart( m_tSW_TimerEyesClose, 0 );
 	xTimerStart( m_tSW_TimerEyesOpen, 0 );

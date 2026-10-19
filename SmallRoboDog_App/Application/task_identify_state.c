@@ -50,8 +50,10 @@ const float cfV_Ref = 3.3;
 const uint32_t cu32MaxVal = (1 << (12) )-1;
 
 // Other Task Handels to communicate
-static RTOS_Handles_t m_tDisplayRTOSHandles = {.ptQueueHandle = NULL, .ptTaskHandle = NULL};
-static RTOS_Handles_t m_tServoRTOSHandles = {.ptQueueHandle = NULL, .ptTaskHandle = NULL};
+static RTOS_Handles_t m_tDisplayRTOSHandles = {.tQueueHandle = NULL, .tTaskHandle = NULL};
+static RTOS_Handles_t m_tServoRTOSHandles = {.tQueueHandle = NULL, .tTaskHandle = NULL};
+
+static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
 
@@ -80,23 +82,23 @@ void tfGPIO_CB(Pin_Index_t tPinIdx){
 			m_eDogState = eDogState = Dog_Pet;
 		}
 
-		xQueueOverwriteFromISR(*m_tDisplayRTOSHandles.ptQueueHandle, &eDogState, &xHigherPriorityTaskWoken);
-		xQueueOverwriteFromISR(*m_tServoRTOSHandles.ptQueueHandle, &eDogState, &xHigherPriorityTaskWoken);
+		xQueueOverwriteFromISR(m_tDisplayRTOSHandles.tQueueHandle, &eDogState, &xHigherPriorityTaskWoken);
+		xQueueOverwriteFromISR(m_tServoRTOSHandles.tQueueHandle, &eDogState, &xHigherPriorityTaskWoken);
 
-		vTaskNotifyGiveFromISR(*m_tDisplayRTOSHandles.ptTaskHandle, &xHigherPriorityTaskWoken);
-		vTaskNotifyGiveFromISR(*m_tServoRTOSHandles.ptTaskHandle, &xHigherPriorityTaskWoken);
+		vTaskNotifyGiveFromISR(m_tDisplayRTOSHandles.tTaskHandle, &xHigherPriorityTaskWoken);
+		vTaskNotifyGiveFromISR(m_tServoRTOSHandles.tTaskHandle, &xHigherPriorityTaskWoken);
 	}
 }
 
 
 // Functions---------------------------------
 
-Dog_State_e eCurrentStateGet(void){
-	return m_eDogState;
+void vTask_Identify_InitEventGet(EventGroupHandle_t tInitEventGroup){
+	m_tInitEventGroup = tInitEventGroup;
 }
 
 
-bool bInit_Task_IdentifyState(TaskHandle_t * ptIdentifyStateTaskHandle){
+bool bInit_Task_IdentifyState(TaskHandle_t tIdentifyStateTaskHandle){
 	bool bRetVal = false;
 	bool bRetA = false, bRetB = false, bRetADC = false;
 	GPIO_Result_e eConfigRet = GPIO_Success;
@@ -106,7 +108,7 @@ bool bInit_Task_IdentifyState(TaskHandle_t * ptIdentifyStateTaskHandle){
 	Port_Index_t tGPIO_A = -1;
 	Port_Index_t tGPIO_B = -1;
 
-	(void)ptIdentifyStateTaskHandle;
+	(void)tIdentifyStateTaskHandle;
 
 	// Setup ADC
 	// ADC In ADC 1 Chl 12
@@ -186,6 +188,8 @@ void vTask_IdentifyState(void *pvParameters){
 	float fBattVoltage;
 	Dog_State_e eDogState = Dog_Default;
 
+	xEventGroupWaitBits( m_tInitEventGroup, INIT_DONE_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
+
 	for(;;){
 
 		eADC_RequestValue(m_tADC_Pin);
@@ -200,11 +204,11 @@ void vTask_IdentifyState(void *pvParameters){
 			m_bEmptyBattery = true;
 			m_eDogState = eDogState = Dog_EmptyBattery;
 
-			xQueueOverwrite(*m_tDisplayRTOSHandles.ptQueueHandle, &eDogState);
-			xQueueOverwrite(*m_tServoRTOSHandles.ptQueueHandle, &eDogState);
+			xQueueOverwrite(m_tDisplayRTOSHandles.tQueueHandle, &eDogState);
+			xQueueOverwrite(m_tServoRTOSHandles.tQueueHandle, &eDogState);
 
-			xTaskNotifyGive(*m_tDisplayRTOSHandles.ptTaskHandle);
-			xTaskNotifyGive(*m_tServoRTOSHandles.ptTaskHandle);
+			xTaskNotifyGive(m_tDisplayRTOSHandles.tTaskHandle);
+			xTaskNotifyGive(m_tServoRTOSHandles.tTaskHandle);
 		}
 
 		// The Battery Check is only needed every Second

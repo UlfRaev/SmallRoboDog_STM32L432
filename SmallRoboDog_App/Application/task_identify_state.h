@@ -23,9 +23,9 @@
 
 // Functions---------------------------------
 
-Dog_State_e eCurrentStateGet(void);
+void vTask_Identify_InitEventGet(EventGroupHandle_t tInitEventGroup);
 
-bool bInit_Task_IdentifyState(TaskHandle_t * ptIdentifyStateTaskHandle);
+bool bInit_Task_IdentifyState(TaskHandle_t tIdentifyStateTaskHandle);
 
 void vTask_IdentifyState(void *pvParameters);
 

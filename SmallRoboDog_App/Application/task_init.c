@@ -33,49 +33,71 @@
 
 
 // Static Global Variables-------------------
-static TaskHandle_t * m_ptInitTaskHandle = NULL;
+static TaskHandle_t m_tInitTaskHandle = NULL;
 
-static TaskHandle_t * m_ptDisplayTaskHandle = NULL;
-static TaskHandle_t * m_ptIdentifyStateTaskHandle = NULL;
-static TaskHandle_t * m_ptServoTaskHandle = NULL;
+static TaskHandle_t m_tDisplayTaskHandle = NULL;
+static TaskHandle_t m_tIdentifyStateTaskHandle = NULL;
+static TaskHandle_t m_tServoTaskHandle = NULL;
+
+static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
 
+#if 0
+void vApplicationStackOverflowHook( TaskHandle_t xTask, char *pcTaskName)
+{
+    (void)xTask;
+    (void)pcTaskName;
+
+    taskDISABLE_INTERRUPTS();
+
+    for (;;)
+    {
+    }
+}
+#endif
 
 // Functions---------------------------------
 void vTaskCreation(void){
+	BaseType_t tCreateInitRet;
+	BaseType_t tCreateDispRet, tCreateIdentifyRet, tCreateServoRet;
 
-	xTaskCreate(
-			vTask_Init,       // Function pointer
-	        "Init Task",      // Task name
-	        512,              // Stack depth (words)
-	        NULL,             // Parameters passed to task
-	        32,               // Task Priority
-			m_ptInitTaskHandle // Task handle pointer
-	    );
+	m_tInitEventGroup = xEventGroupCreate();
 
-	xTaskCreate( vTask_Display, "Display Task", 512, NULL, 1, m_ptDisplayTaskHandle);
+	vTask_Identify_InitEventGet(m_tInitEventGroup);
+	vTask_Display_InitEventGet(m_tInitEventGroup);
+	vTask_Servo_InitEventGet(m_tInitEventGroup);
 
-	xTaskCreate( vTask_IdentifyState, "IdentifyState Task", 512, NULL, 1, m_ptIdentifyStateTaskHandle);
+	tCreateDispRet = xTaskCreate( vTask_Display, "Display Task", 128, NULL, 1, &m_tDisplayTaskHandle);
+	tCreateIdentifyRet = xTaskCreate( vTask_IdentifyState, "IdentifyState Task", 128, NULL, 1, &m_tIdentifyStateTaskHandle);
+	tCreateServoRet = xTaskCreate( vTask_Servo, "Servo Task", 128, NULL, 1, &m_tServoTaskHandle );
 
-	xTaskCreate( vTask_Servo, "Servo Task", 512, NULL, 1, m_ptServoTaskHandle );
+	tCreateInitRet = xTaskCreate(
+				vTask_Init,       // Function pointer
+		        "Init Task",      // Task name
+		        128,              // Stack depth (words)
+		        NULL,             // Parameters passed to task
+		        32,               // Task Priority
+				&m_tInitTaskHandle // Task handle pointer
+		    );
 
-	// vTaskHandlesSet(*tDisplayTaskHandle, *tServoTaskHandle);
+	if(pdPASS != tCreateInitRet || pdPASS != tCreateDispRet || pdPASS != tCreateIdentifyRet || pdPASS != tCreateServoRet
+			|| NULL == m_tInitEventGroup){
+		__NOP();
+	}
 
 }
 
 
 void vTask_Init(void *pvParameters){
 
-	bInit_Task_Display(m_ptDisplayTaskHandle);
+		bInit_Task_Display(&m_tDisplayTaskHandle);
+		bInit_Task_IdentifyState(&m_tIdentifyStateTaskHandle);
+		bInit_Task_Servo(&m_tServoTaskHandle);
 
-	bInit_Task_IdentifyState(m_ptIdentifyStateTaskHandle);
+		xEventGroupSetBits(m_tInitEventGroup, INIT_DONE_BIT);
 
-	bInit_Task_Servo(m_ptServoTaskHandle);
-
-	if( NULL != *m_ptInitTaskHandle ){
-		vTaskDelete( *m_ptInitTaskHandle );
-	}
+		vTaskDelete(NULL);
 
 	// If the deletion fails, this Task has nothing more to do
 	for(;;){

@@ -165,6 +165,7 @@ standard names. */
 #define USE_CUSTOM_SYSTICK_HANDLER_IMPLEMENTATION 0
 
 #define configKERNEL_PROVIDED_STATIC_MEMORY 1
+#define configCHECK_FOR_STACK_OVERFLOW 2
 
 /* USER CODE BEGIN Defines */
 /* Section where parameter definitions can be added (for instance, to override default ones in FreeRTOS.h) */

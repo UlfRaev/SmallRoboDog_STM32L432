@@ -13,8 +13,12 @@
 #include "task.h"
 #include "timers.h"
 #include "queue.h"
+#include "event_groups.h"
 
 // Defines-----------------------------------
+
+#define INIT_DONE_BIT	(1U << 0)
+
 
 // Typedefs----------------------------------
 
@@ -29,8 +33,8 @@ typedef enum{
 }Dog_State_e;
 
 typedef struct RTOS_Handles_str{
-	TaskHandle_t * ptTaskHandle;
-	QueueHandle_t * ptQueueHandle;
+	TaskHandle_t tTaskHandle;
+	QueueHandle_t tQueueHandle;
 }RTOS_Handles_t;
 
 // Makros------------------------------------

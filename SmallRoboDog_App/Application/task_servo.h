@@ -21,7 +21,9 @@
 
 // Functions---------------------------------
 
-bool bInit_Task_Servo(TaskHandle_t * ptServoTaskHandle);
+void vTask_Servo_InitEventGet(EventGroupHandle_t tInitEventGroup);
+
+bool bInit_Task_Servo(TaskHandle_t tServoTaskHandle);
 
 RTOS_Handles_t ptHandlesOfServoGet(void);
 

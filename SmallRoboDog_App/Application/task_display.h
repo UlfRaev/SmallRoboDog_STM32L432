@@ -21,7 +21,9 @@
 
 // Functions---------------------------------
 
-bool bInit_Task_Display(TaskHandle_t * ptDisplayTaskHandle);
+void vTask_Display_InitEventGet(EventGroupHandle_t tInitEventGroup);
+
+bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle);
 
 RTOS_Handles_t ptHandlesOfDisplayGet(void);
 

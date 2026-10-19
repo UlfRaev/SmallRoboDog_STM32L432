@@ -31,14 +31,20 @@
 // Static Global Variables-------------------
 static QueueHandle_t m_tQueue2Servo = NULL;
 
-static TaskHandle_t * m_ptServoTaskHandle = NULL;
+static TaskHandle_t m_tServoTaskHandle = NULL;
+
+static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
 
 
 // Functions---------------------------------
 
-bool bInit_Task_Servo(TaskHandle_t * ptServoTaskHandle){
+void vTask_Servo_InitEventGet(EventGroupHandle_t tInitEventGroup){
+	m_tInitEventGroup = tInitEventGroup;
+}
+
+bool bInit_Task_Servo(TaskHandle_t tServoTaskHandle){
 	bool bRetVal = false;
 	Timer_Result_e eTim1Ret = Timer_Failed, eTim16Ret = Timer_Failed;
 
@@ -48,7 +54,7 @@ bool bInit_Task_Servo(TaskHandle_t * ptServoTaskHandle){
 	PWM_Index_t tTail = -1;
 	PWM_Index_t tBackLeft = -1;
 
-	m_ptServoTaskHandle = ptServoTaskHandle;
+	m_tServoTaskHandle = tServoTaskHandle;
 
 	// Setup Timer, PWM and Legs
 	Timer_Index_t tTIMER_1 = tTimer_Init(&htim1, Bus_Blocking);
@@ -86,13 +92,15 @@ bool bInit_Task_Servo(TaskHandle_t * ptServoTaskHandle){
 }
 
 RTOS_Handles_t ptHandlesOfServoGet(void){
-	RTOS_Handles_t tRetVal = {.ptQueueHandle = &m_tQueue2Servo, .ptTaskHandle = m_ptServoTaskHandle};
+	RTOS_Handles_t tRetVal = {.tQueueHandle = m_tQueue2Servo, .tTaskHandle = m_tServoTaskHandle};
 	return tRetVal;
 }
 
 void vTask_Servo(void *pvParameters){
 	Dog_State_e eDogState = Dog_Default;
 	BaseType_t tQueueRecRet = pdPASS;
+
+	xEventGroupWaitBits( m_tInitEventGroup, INIT_DONE_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
 
 	for(;;){
 
