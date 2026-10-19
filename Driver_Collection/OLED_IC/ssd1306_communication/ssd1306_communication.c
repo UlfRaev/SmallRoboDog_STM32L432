@@ -66,7 +66,7 @@ static bool m_bInit(OLED_Com_Index_t tOLEDcomIdx, OLED_Size_e eOLEDsize){
 
 	uint8_t u8Cmd = 0;
 
-	eDelay(100);
+	eBlockingDelay(100);
 
 	bBusRet &= bOLED_Com_Reset(tOLEDcomIdx);
 

@@ -21,6 +21,13 @@ typedef enum{
 	Utility_Success = 1
 }Utility_Result_e;
 
+typedef enum{
+	Tick_Freq_10HZ,
+	Tick_Freq_100HZ,
+	Tick_Freq_1KHZ,
+	Tick_Freq_Undefined
+}TickFrequncy_e;
+
 // Makros------------------------------------
 
 
@@ -28,7 +35,10 @@ typedef enum{
 
 
 Utility_Result_e eDelay(uint32_t u32Milliseconds);
+Utility_Result_e eBlockingDelay(uint32_t u32Milliseconds);
 
+uint32_t u32TickGet(void);
+TickFrequncy_e eTickFrequencyGet(void);
 
 
 #endif /* ABSTRACTION_UTILS_H_ */

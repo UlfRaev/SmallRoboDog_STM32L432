@@ -374,6 +374,15 @@ void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c)
 {
   /* Prevent unused argument(s) compilation warning */
   UNUSED(hi2c);
+  uint32_t i2c_error_code = 0;
+  i2c_error_code = HAL_I2C_GetError(hi2c);
+
+  if(i2c_error_code == HAL_I2C_ERROR_AF){
+	  __NOP();
+  }
+  else{
+	  __NOP();
+  }
 
 }
 

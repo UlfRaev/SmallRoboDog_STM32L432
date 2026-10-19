@@ -11,15 +11,19 @@
 
 
 // Defines-----------------------------------
+#define FREERTOS 1
+
+#define THREADX 0
+
+#if FREERTOS | THREADX
+#define RTOS 1
+#else
 #define RTOS 0
-
-#if	(!RTOS )
-
-#define BAREMETAL 1
-
 #endif
 
-
+#if	(!RTOS )
+#define BAREMETAL 1
+#endif
 
 
 #define I2C_CTRL_CNT 1
