@@ -112,7 +112,7 @@ bool bInit_Task_IdentifyState(TaskHandle_t tIdentifyStateTaskHandle){
 
 	// Setup ADC
 	// ADC In ADC 1 Chl 12
-	m_tADC_Pin = tADC_Channel_Init(&hadc1, 12, Bus_Interrupt);
+	m_tADC_Pin = tADC_Channel_Init(&hadc1, 12, Bus_Blocking);
 
 	eADC_RequestValue(m_tADC_Pin);
 	eADC_GetValue(m_tADC_Pin, &tADC_Value);

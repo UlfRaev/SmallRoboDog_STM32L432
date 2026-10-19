@@ -72,6 +72,7 @@ bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle){
 	I2C_Index_t tI2Cidx = tI2C_Ctrl_Init(&hi2c1, Bus_Interrupt);
 
 	m_tDisplayTaskHandle = tDisplayTaskHandle;
+	m_tQueue2Display = xQueueCreate(1, sizeof(Dog_State_e));
 
 	if(-1 != tI2Cidx){
 		m_tSSD1306 = tOLED_SSD1306_I2C_Init(tI2Cidx, 0x3C, OLED_SSD1306_128x64, m_au8ScreenBuffer, 2);
@@ -86,8 +87,6 @@ bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle){
 
 			m_tSW_TimerEyesClose = xTimerCreate( "Timer Close Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerEyesClose_CB );
 			m_tSW_TimerEyesOpen = xTimerCreate( "Timer Open Eyes", pdMS_TO_TICKS(4800), pdTRUE, (void*) 0, m_tfSW_TimerEyesOpen_CB );
-
-			m_tQueue2Display = xQueueCreate(1, sizeof(Dog_State_e));
 
 			if(OLED_Success == eOLEDconfigRet){
 				bRetVal = true;
