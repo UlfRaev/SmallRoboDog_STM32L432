@@ -39,6 +39,8 @@ static Pin_Index_t m_tBttLeft = -1;
 
 static Pin_Index_t m_tInterrupt = -1;
 
+static Pin_Index_t m_tLED_Pin = -1;
+
 volatile Dog_State_e m_eDogState = Dog_Default;
 
 // ADC Indices and States
@@ -140,9 +142,9 @@ bool bInit_Task_IdentifyState(TaskHandle_t tIdentifyStateTaskHandle){
 	// Interrupt PA12
 
 	if(-1 != tGPIO_B){
-		Pin_Index_t tLED_Pin = tGPIO_Pin_Init(tGPIO_B, 3);
+		m_tLED_Pin = tGPIO_Pin_Init(tGPIO_B, 3);
 		GPIO_Config_t tLedPinConfig = { .bIsInput = 0, .bHasPullUp = 0, .eState = GPIO_LOW };
-		eConfigRet &= eGPIO_PinConfig(tLED_Pin, tLedPinConfig );
+		eConfigRet &= eGPIO_PinConfig(m_tLED_Pin, tLedPinConfig );
 
 		m_tBttLeft = tGPIO_Pin_Init(tGPIO_B, 7);
 		GPIO_Config_t tBttLeftPinConfig = { .bIsInput = 1, .bHasPullUp = 0, .eINTtype = INT_NoINT };
@@ -190,6 +192,8 @@ void vTask_IdentifyState(void *pvParameters){
 
 	xEventGroupWaitBits( m_tInitEventGroup, INIT_DONE_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
 
+	eGPIO_PinWrite(m_tLED_Pin, GPIO_HIGH);
+
 	for(;;){
 
 		eADC_RequestValue(m_tADC_Pin);
@@ -203,6 +207,7 @@ void vTask_IdentifyState(void *pvParameters){
 
 			m_bEmptyBattery = true;
 			m_eDogState = eDogState = Dog_EmptyBattery;
+			eGPIO_PinWrite(m_tLED_Pin, GPIO_LOW);
 
 			xQueueOverwrite(m_tDisplayRTOSHandles.tQueueHandle, &eDogState);
 			xQueueOverwrite(m_tServoRTOSHandles.tQueueHandle, &eDogState);
