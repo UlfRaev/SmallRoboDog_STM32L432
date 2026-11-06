@@ -25,7 +25,22 @@
 #endif
 
 // Defines-----------------------------------
+
+#if BAREMETAL
+
 #define HDL_DEFAULT { .bTxRx = false}
+
+#elif RTOS
+
+#if FREERTOS
+
+	#define HDL_DEFAULT { .bTxRx = false, .tWaitingTaskHdl = NULL}
+
+#endif
+
+#endif
+
+
 
 #define BUS_TIMEOUT 500
 
@@ -38,6 +53,15 @@ typedef enum{
 }Bus_State_e;
 
 typedef struct Bus_Hdl_str{
+
+#ifdef RTOS
+
+#ifdef FREERTOS
+	volatile TaskHandle_t tWaitingTaskHdl;
+#endif
+
+#endif
+
 	volatile bool bTxRx;				// Is an communication ongoing
 }Bus_Hdl_t;
 
@@ -62,13 +86,6 @@ static Bus_Hdl_t m_atHdlTbl[ ] = {
 
 static BusIdx_t m_tBusCnt = 0;
 
-#ifdef RTOS
-
-#ifdef FREERTOS
-static EventGroupHandle_t m_tBusEventGroup = NULL;
-#endif
-
-#endif
 
 // Static Functions--------------------------
 
@@ -80,17 +97,6 @@ BusIdx_t tBus_Register(Bus_Protocoll_e eBusProtocoll, BusIdx_t tBusSrcIdx){
 
 	if( BUS_CNT >= (m_tBusCnt +1) ){
 		tRetVal = eBusProtocoll + tBusSrcIdx;
-
-#ifdef RTOS
-
-#ifdef FREERTOS
-		if(NULL == m_tBusEventGroup){
-			m_tBusEventGroup = xEventGroupCreate();
-		}
-#endif
-
-#endif
-
 	}
 
 	return tRetVal;
@@ -98,11 +104,17 @@ BusIdx_t tBus_Register(Bus_Protocoll_e eBusProtocoll, BusIdx_t tBusSrcIdx){
 
 
 Bus_Result_e eBus_SetBusy(BusIdx_t tBusDstIdx){
-	Bus_Result_e eRetVal = Bus_Failed;
-
 	m_atHdlTbl[tBusDstIdx].bTxRx = true;
 
-	return eRetVal;
+#ifdef RTOS
+
+#ifdef FREERTOS
+	m_atHdlTbl[tBusDstIdx].tWaitingTaskHdl = xTaskGetCurrentTaskHandle( );
+#endif
+
+#endif
+
+	return Bus_Success;
 }
 
 Bus_Result_e eBus_HandleINT(BusIdx_t tBusDstIdx){
@@ -115,7 +127,7 @@ Bus_Result_e eBus_HandleINT(BusIdx_t tBusDstIdx){
 
 #ifdef FREERTOS
 		BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-		xEventGroupSetBitsFromISR(m_tBusEventGroup, (1<<tBusDstIdx), &xHigherPriorityTaskWoken );
+		xTaskNotifyFromISR( m_atHdlTbl[tBusDstIdx].tWaitingTaskHdl, (1UL << tBusDstIdx), eSetBits, &xHigherPriorityTaskWoken);
 
 		portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 #endif
@@ -147,10 +159,13 @@ Bus_Result_e eBus_Hold(BusIdx_t tBusDstIdx){
 #else
 
 #ifdef FREERTOS
-	EventBits_t tEventBits = 0;
-	tEventBits = xEventGroupWaitBits( m_tBusEventGroup, (1<<tBusDstIdx), pdTRUE, pdTRUE, BUS_TIMEOUT );
-	if( 1UL == ((tEventBits >> tBusDstIdx) & 1UL) ){
-		eRetVal = Bus_Timeout;
+
+	while(m_atHdlTbl[tBusDstIdx].bTxRx && Bus_Success == eRetVal){
+
+		if( pdFALSE == xTaskNotifyWait( 0, (1UL << tBusDstIdx), NULL, portMAX_DELAY) ){
+			eRetVal = Bus_Timeout;
+		}
+
 	}
 #endif
 
