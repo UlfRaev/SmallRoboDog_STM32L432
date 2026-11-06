@@ -66,7 +66,7 @@ void vTask_Display_InitEventGet(EventGroupHandle_t tInitEventGroup){
 
 bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle){
 	bool bRetVal = false;
-	OLED_Result_e eOLEDconfigRet;
+	OLED_Result_e eOLEDconfigRet, eOLEDdrawRet;
 
 	// Set up I2C and Display
 	I2C_Index_t tI2Cidx = tI2C_Ctrl_Init(&hi2c1, Bus_Interrupt);
@@ -85,10 +85,12 @@ bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle){
 										.ptFont = NULL };
 			eOLEDconfigRet = eOLED_SSD1306_Config(m_tSSD1306, tOLEDconfig);
 
+			eOLEDdrawRet = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefault);
+
 			m_tSW_TimerEyesClose = xTimerCreate( "Timer Close Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerEyesClose_CB );
 			m_tSW_TimerEyesOpen = xTimerCreate( "Timer Open Eyes", pdMS_TO_TICKS(4800), pdTRUE, (void*) 0, m_tfSW_TimerEyesOpen_CB );
 
-			if(OLED_Success == eOLEDconfigRet){
+			if(OLED_Success == eOLEDconfigRet && OLED_Success == eOLEDdrawRet){
 				bRetVal = true;
 			}
 		}
