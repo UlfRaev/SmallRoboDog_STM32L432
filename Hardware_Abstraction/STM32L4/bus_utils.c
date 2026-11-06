@@ -165,7 +165,6 @@ Bus_Result_e eBus_Hold(BusIdx_t tBusDstIdx){
 		if( pdFALSE == xTaskNotifyWait( 0, (1UL << tBusDstIdx), NULL, portMAX_DELAY) ){
 			eRetVal = Bus_Timeout;
 		}
-
 	}
 #endif
 

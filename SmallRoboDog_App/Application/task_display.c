@@ -39,8 +39,7 @@ static bool m_bDogBlink = false;
 volatile bool m_bFaceDrawn = false;
 
 
-static TimerHandle_t m_tSW_TimerEyesClose = NULL;
-static TimerHandle_t m_tSW_TimerEyesOpen = NULL;
+static TimerHandle_t m_tSW_TimerBlink = NULL;
 
 static TaskHandle_t m_tDisplayTaskHandle = NULL;
 static QueueHandle_t m_tQueue2Display = NULL;
@@ -48,6 +47,8 @@ static QueueHandle_t m_tQueue2Display = NULL;
 static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
+
+#if 0
 static void m_tfSW_TimerEyesClose_CB( TimerHandle_t xTimer ){
 	m_bDogBlink = true;
 	xTaskNotifyGive(m_tDisplayTaskHandle);
@@ -56,6 +57,16 @@ static void m_tfSW_TimerEyesClose_CB( TimerHandle_t xTimer ){
 static void m_tfSW_TimerEyesOpen_CB( TimerHandle_t xTimer ){
 	m_bDogBlink = false;
 	xTaskNotifyGive(m_tDisplayTaskHandle);
+}
+#endif
+
+static void m_tfSW_TimerBlink_CB(TimerHandle_t xTimer){
+	m_bDogBlink = !m_bDogBlink;
+
+	xTimerChangePeriod( m_tSW_TimerBlink, pdMS_TO_TICKS( (m_bDogBlink)?(500):(4000) ), 0 );
+
+	xTaskNotifyGive(m_tDisplayTaskHandle);
+
 }
 
 // Functions---------------------------------
@@ -87,8 +98,11 @@ bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle){
 
 			eOLEDdrawRet = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefault);
 
+#if 0
 			m_tSW_TimerEyesClose = xTimerCreate( "Timer Close Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerEyesClose_CB );
-			m_tSW_TimerEyesOpen = xTimerCreate( "Timer Open Eyes", pdMS_TO_TICKS(4800), pdTRUE, (void*) 0, m_tfSW_TimerEyesOpen_CB );
+			m_tSW_TimerEyesOpen = xTimerCreate( "Timer Open Eyes", pdMS_TO_TICKS(4500), pdTRUE, (void*) 0, m_tfSW_TimerEyesOpen_CB );
+#endif
+			m_tSW_TimerBlink = xTimerCreate( "Timer Blink Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerBlink_CB );
 
 			if(OLED_Success == eOLEDconfigRet && OLED_Success == eOLEDdrawRet){
 				bRetVal = true;
@@ -110,8 +124,12 @@ void vTask_Display(void *pvParameters){
 
 	xEventGroupWaitBits( m_tInitEventGroup, INIT_DONE_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
 
+#if 0
 	xTimerStart( m_tSW_TimerEyesClose, 0 );
 	xTimerStart( m_tSW_TimerEyesOpen, 0 );
+#endif
+
+	xTimerStart( m_tSW_TimerBlink, 0 );
 
 	for(;;){
 
@@ -119,7 +137,6 @@ void vTask_Display(void *pvParameters){
 
 		tQueueRecRet = xQueueReceive(m_tQueue2Display, &eDogState, 0);
 
-		if( !(errQUEUE_EMPTY == tQueueRecRet) ){
 			/*
 			Dog_Default,
 			Dog_Excted,
@@ -161,14 +178,18 @@ void vTask_Display(void *pvParameters){
 				break;
 
 			case Dog_EmptyBattery:
+
+#if 0
 				xTimerStop( m_tSW_TimerEyesClose, 0);
 				xTimerStop( m_tSW_TimerEyesOpen, 0);
+#endif
+				xTimerStop( m_tSW_TimerBlink, 0);
 
 				eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_BatteryLow);
 				break;
 
 			} // end switch
-		}// end if
+
 	} // end for
 }
 
