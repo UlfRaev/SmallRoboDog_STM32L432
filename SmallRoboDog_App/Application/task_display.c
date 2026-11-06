@@ -28,8 +28,7 @@
 
 
 // Static Function Prototypes----------------
-static void m_tfSW_TimerEyesClose_CB(TimerHandle_t xTimer);
-static void m_tfSW_TimerEyesOpen_CB(TimerHandle_t xTimer);
+
 
 // Static Global Variables-------------------
 static OLED_Index_t m_tSSD1306;
@@ -48,25 +47,12 @@ static EventGroupHandle_t m_tInitEventGroup = NULL;
 
 // Static Functions--------------------------
 
-#if 0
-static void m_tfSW_TimerEyesClose_CB( TimerHandle_t xTimer ){
-	m_bDogBlink = true;
-	xTaskNotifyGive(m_tDisplayTaskHandle);
-}
-
-static void m_tfSW_TimerEyesOpen_CB( TimerHandle_t xTimer ){
-	m_bDogBlink = false;
-	xTaskNotifyGive(m_tDisplayTaskHandle);
-}
-#endif
-
 static void m_tfSW_TimerBlink_CB(TimerHandle_t xTimer){
 	m_bDogBlink = !m_bDogBlink;
 
 	xTimerChangePeriod( m_tSW_TimerBlink, pdMS_TO_TICKS( (m_bDogBlink)?(500):(4000) ), 0 );
 
 	xTaskNotifyGive(m_tDisplayTaskHandle);
-
 }
 
 // Functions---------------------------------
@@ -98,10 +84,6 @@ bool bInit_Task_Display(TaskHandle_t tDisplayTaskHandle){
 
 			eOLEDdrawRet = eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_DogDefault);
 
-#if 0
-			m_tSW_TimerEyesClose = xTimerCreate( "Timer Close Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerEyesClose_CB );
-			m_tSW_TimerEyesOpen = xTimerCreate( "Timer Open Eyes", pdMS_TO_TICKS(4500), pdTRUE, (void*) 0, m_tfSW_TimerEyesOpen_CB );
-#endif
 			m_tSW_TimerBlink = xTimerCreate( "Timer Blink Eyes", pdMS_TO_TICKS(4000), pdTRUE, (void*) 0, m_tfSW_TimerBlink_CB );
 
 			if(OLED_Success == eOLEDconfigRet && OLED_Success == eOLEDdrawRet){
@@ -123,11 +105,6 @@ void vTask_Display(void *pvParameters){
 	BaseType_t tQueueRecRet = pdPASS;
 
 	xEventGroupWaitBits( m_tInitEventGroup, INIT_DONE_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
-
-#if 0
-	xTimerStart( m_tSW_TimerEyesClose, 0 );
-	xTimerStart( m_tSW_TimerEyesOpen, 0 );
-#endif
 
 	xTimerStart( m_tSW_TimerBlink, 0 );
 
@@ -179,10 +156,6 @@ void vTask_Display(void *pvParameters){
 
 			case Dog_EmptyBattery:
 
-#if 0
-				xTimerStop( m_tSW_TimerEyesClose, 0);
-				xTimerStop( m_tSW_TimerEyesOpen, 0);
-#endif
 				xTimerStop( m_tSW_TimerBlink, 0);
 
 				eOLED_SSD1306_DrawBitMap(m_tSSD1306, &g_tBM_BatteryLow);
