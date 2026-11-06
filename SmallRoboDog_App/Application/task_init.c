@@ -91,15 +91,15 @@ void vTaskCreation(void){
 
 void vTask_Init(void *pvParameters){
 
-		bInit_Task_Display(m_tDisplayTaskHandle);
-		bInit_Task_Servo(m_tServoTaskHandle);
-		bInit_Task_IdentifyState(m_tIdentifyStateTaskHandle);
-		// IdentifyState gets Handles of the other two Tasks, this only works if the other handles
-		// are already created
+	bInit_Task_Display(m_tDisplayTaskHandle);
+	bInit_Task_Servo(m_tServoTaskHandle);
+	bInit_Task_IdentifyState(m_tIdentifyStateTaskHandle);
+	// IdentifyState gets Handles of the other two Tasks, this only works if the other handles
+	// are already created
 
-		xEventGroupSetBits(m_tInitEventGroup, INIT_DONE_BIT);
+	xEventGroupSetBits(m_tInitEventGroup, INIT_DONE_BIT);
 
-		vTaskDelete(NULL);
+	vTaskDelete(NULL);
 
 	// If the deletion fails, this Task has nothing more to do
 	for(;;){
