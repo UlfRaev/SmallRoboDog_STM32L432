@@ -1,4 +1,4 @@
-# Small Robot Dog based on a Nucleo STM32 L432 Boardd #
+# Small Robot Dog based on a Nucleo STM32 L432 Board #
 
 This is a small hobby project of mine to experiment with peripheral register programming and the freeRTOS kernel.
 
@@ -19,7 +19,7 @@ The generated code and HAL drivers are subject to their respective license terms
 
 STM32CubeMX is provided under the STMicroelectronics Software Package License Agreement (SLA0048) and its additional license terms.
 
-(STM32CubeMX License Agreement (SLA0048))[https://www.st.com/resource/en/license_agreement/dm00218346.pdf]
+[STM32CubeMX License Agreement (SLA0048)](https://www.st.com/resource/en/license_agreement/dm00218346.pdf)
 
 Additional License Terms for STM32CubeMX
 
